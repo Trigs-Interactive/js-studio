@@ -138,15 +138,18 @@ export function extractInteractiveParts(rootObj) {
  * Loads a FileList / Array<File> containing a weapon model (.glb, .gltf, .obj [+ .mtl], .fbx).
  * Rejects raw .blend files cleanly with an instruction pointing to blend_to_glb_studio.py.
  */
-export async function importWeaponFiles(fileList) {
+export async function importWeaponFiles(fileList, lang = 'en') {
+  const isRo = lang === 'ro';
   const files = Array.from(fileList || []);
-  if (!files.length) throw new Error('Niciun fișier selectat.');
+  if (!files.length) throw new Error(isRo ? 'Niciun fișier selectat.' : 'No file selected.');
 
   const byExt = (ext) => files.find((f) => f.name.toLowerCase().endsWith(ext));
 
   if (byExt('.blend')) {
     throw new Error(
-      'Fișierele .blend nu se parsează direct în browser. Convertește cu: blender -b model.blend -P scripts/blend_to_glb_studio.py -- model.glb'
+      isRo
+        ? 'Fișierele .blend nu se parsează direct în browser. Convertește cu: blender -b model.blend -P scripts/blend_to_glb_studio.py -- model.glb'
+        : '.blend files cannot be parsed directly in the browser. Convert first with: blender -b model.blend -P scripts/blend_to_glb_studio.py -- model.glb'
     );
   }
 
@@ -216,7 +219,11 @@ export async function importWeaponFiles(fileList) {
       const fbxUrl = makeUrl(fbxFile);
       root = await fbxLoader.loadAsync(fbxUrl);
     } else {
-      throw new Error('Format nesuportat. Folosește .glb, .gltf, .obj (+ .mtl) sau .fbx.');
+      throw new Error(
+        isRo
+          ? 'Format nesuportat. Folosește .glb, .gltf, .obj (+ .mtl) sau .fbx.'
+          : 'Unsupported format. Use .glb, .gltf, .obj (+ .mtl), or .fbx.'
+      );
     }
 
     // Ensure shadows & sane roughness on all imported meshes

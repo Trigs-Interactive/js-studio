@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ro">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Weapon Reload Studio — 4/6 Axe, Stop-Motion &amp; Import Blender</title>
+  <title>Weapon Reload Studio — 4/6-Axis, Stop-Motion &amp; Blender Import</title>
   <style>
     :root {
       --bg: #0e1217;
@@ -385,6 +385,29 @@
     }
     #status-toast.show { opacity: 1; }
 
+    .lang-switch {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      overflow: hidden;
+      background: rgba(0, 0, 0, 0.35);
+      flex-shrink: 0;
+    }
+    .lang-switch button {
+      border: 0;
+      border-radius: 0;
+      padding: 3px 8px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      background: transparent;
+      color: var(--muted);
+    }
+    .lang-switch button.active {
+      background: var(--accent-soft);
+      color: #ffd8af;
+    }
+
     input[type="file"] { display: none; }
   </style>
 
@@ -400,63 +423,69 @@
 <body>
   <div id="canvas-wrap"></div>
   <div id="drop-overlay">
-    <span>Trage aici modelul 3D</span>
-    <small>.glb / .gltf • .obj (+ .mtl) • .fbx (pentru .blend rulează blend_to_glb_studio.py)</small>
+    <span data-i18n="dropTitle">Drop 3D model here</span>
+    <small data-i18n="dropSub">.glb / .gltf • .obj (+ .mtl) • .fbx (for .blend run scripts/blend_to_glb_studio.py)</small>
   </div>
-  <div id="loading">Se încarcă arma...</div>
+  <div id="loading" data-i18n="loading">Loading weapon...</div>
   <div id="status-toast"></div>
   <input type="file" id="import-json-file" accept=".json" />
   <input type="file" id="import-model-file" accept=".glb,.gltf,.obj,.mtl,.fbx,.bin,.png,.jpg,.jpeg,.webp" multiple />
 
   <!-- LEFT PANEL -->
   <div id="left-panel" class="panel">
-    <h1>Reload Studio <span class="badge" id="dof-badge">4 AXE</span></h1>
+    <h1>Reload Studio <span class="badge" id="dof-badge">4 AXES</span></h1>
 
     <div>
-      <div class="sec-label">Armă (27 + Multi-Part)</div>
+      <div class="sec-label" data-i18n="weaponLabel">Weapon</div>
       <select id="weapon-select"></select>
       <div id="weapon-meta" style="margin-top:4px;">—</div>
     </div>
 
-    <button id="btn-import-model" class="full">Importă Blender (.glb/.obj/.fbx)</button>
+    <button id="btn-import-model" class="full" data-i18n="importModel">Import Blender (.glb/.obj/.fbx)</button>
 
-    <div class="sec-label" style="margin-top:1px;">Piese &amp; roluri auto-mapate</div>
+    <div class="sec-label" style="margin-top:1px;" data-i18n="partsHeading">Parts &amp; auto-mapped roles</div>
     <div id="parts-list"></div>
   </div>
 
   <!-- RIGHT PANEL -->
   <div id="right-panel" class="panel">
-    <div>
-      <div class="sec-label">Piesă activă</div>
-      <div id="active-part-label" style="font-size:12.5px; font-weight:700; color:#ffd8af;">Întreaga Armă</div>
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+      <div style="min-width:0; flex:1;">
+        <div class="sec-label" data-i18n="activePart">Active part</div>
+        <div id="active-part-label" style="font-size:12.5px; font-weight:700; color:#ffd8af; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Whole Weapon</div>
+      </div>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button data-lang="en" class="active">EN</button>
+        <button data-lang="ro">RO</button>
+      </div>
     </div>
 
     <!-- 4-Axis vs 6-Axis Selector -->
     <div>
-      <div class="sec-label">Mod Axe (Control)</div>
+      <div class="sec-label" data-i18n="axisMode">Axis Mode (Control)</div>
       <div class="grid-2">
-        <button data-dof="4" class="active">4-Axe (Constrâns)</button>
-        <button data-dof="6">6-Axe (6DoF)</button>
+        <button data-dof="4" class="active" data-i18n="dof4">4-Axis (Constrained)</button>
+        <button data-dof="6" data-i18n="dof6">6-Axis (6DoF)</button>
       </div>
     </div>
 
     <div class="axis-box">
       <div class="axis-row">
-        <div class="axis-head"><span class="axis-name"><span class="dot dot-x"></span>X (Față / Spate)</span><span class="axis-val" id="val-x">0 mm</span></div>
+        <div class="axis-head"><span class="axis-name"><span class="dot dot-x"></span><span data-i18n="axisX">X (Front / Back)</span></span><span class="axis-val" id="val-x">0 mm</span></div>
         <input id="sl-x" class="sl-x" type="range" min="-350" max="350" step="1" value="0" />
       </div>
       <div class="axis-row">
-        <div class="axis-head"><span class="axis-name"><span class="dot dot-y"></span>Y (Sus / Jos)</span><span class="axis-val" id="val-y">0 mm</span></div>
+        <div class="axis-head"><span class="axis-name"><span class="dot dot-y"></span><span data-i18n="axisY">Y (Up / Down)</span></span><span class="axis-val" id="val-y">0 mm</span></div>
         <input id="sl-y" class="sl-y" type="range" min="-350" max="350" step="1" value="0" />
       </div>
       <div class="axis-row">
-        <div class="axis-head"><span class="axis-name"><span class="dot dot-z"></span>Z (Stânga / Dreapta)</span><span class="axis-val" id="val-z">0 mm</span></div>
+        <div class="axis-head"><span class="axis-name"><span class="dot dot-z"></span><span data-i18n="axisZ">Z (Left / Right)</span></span><span class="axis-val" id="val-z">0 mm</span></div>
         <input id="sl-z" class="sl-z" type="range" min="-350" max="350" step="1" value="0" />
       </div>
 
       <!-- 4-Axis single rotation selector -->
       <div id="rot-4-box" class="axis-row">
-        <div class="axis-head"><span class="axis-name"><span class="dot dot-r"></span>Rotație (Axă activă)</span><span class="axis-val" id="val-r4">0°</span></div>
+        <div class="axis-head"><span class="axis-name"><span class="dot dot-r"></span><span data-i18n="axisRot4">Rotation (Active Axis)</span></span><span class="axis-val" id="val-r4">0°</span></div>
         <input id="sl-r4" class="sl-rx" type="range" min="-180" max="180" step="1" value="0" />
         <div class="grid-3" style="margin-top:3px;">
           <button data-rotaxis="rz" class="active">Pitch (Z)</button>
@@ -484,39 +513,39 @@
 
     <!-- Stop-Motion / Interpolation Mode -->
     <div>
-      <div class="sec-label">Interpolare &amp; Stop-Motion (Quat Slerp)</div>
+      <div class="sec-label" data-i18n="interpLabel">Interpolation &amp; Stop-Motion (Quat Slerp)</div>
       <div class="grid-3">
         <button data-interp="step" class="cyan-active">Stepped</button>
         <button data-interp="linear">Linear</button>
         <button data-interp="ease">Ease</button>
       </div>
-      <button id="btn-onion" class="full" style="margin-top:5px;">Onion Skin (-1 / +1)</button>
+      <button id="btn-onion" class="full" style="margin-top:5px;" data-i18n="onionBtn">Onion Skin (-1 / +1)</button>
     </div>
 
     <!-- 3D Gizmo -->
     <div>
-      <div class="sec-label">Gizmo 3D (Mouse)</div>
+      <div class="sec-label" data-i18n="gizmoLabel">3D Gizmo (Mouse)</div>
       <div class="grid-3">
-        <button data-gizmo="translate" class="active">Mută (W)</button>
-        <button data-gizmo="rotate">Rotire (E)</button>
-        <button data-gizmo="off">Ascunde (Q)</button>
+        <button data-gizmo="translate" class="active" data-i18n="gizmoMove">Move (W)</button>
+        <button data-gizmo="rotate" data-i18n="gizmoRotate">Rotate (E)</button>
+        <button data-gizmo="off" data-i18n="gizmoHide">Hide (Q)</button>
       </div>
     </div>
 
     <div class="grid-2">
-      <button id="btn-reset-part">Reset Piesă</button>
-      <button id="btn-reset-all">Reset Armă</button>
+      <button id="btn-reset-part" data-i18n="resetPart">Reset Part</button>
+      <button id="btn-reset-all" data-i18n="resetAll">Reset Weapon</button>
     </div>
 
     <div>
-      <div class="sec-label">Pattern &amp; Export</div>
+      <div class="sec-label" data-i18n="patternExport">Pattern &amp; Export</div>
       <div class="grid-2">
-        <button id="btn-demo" class="primary">Reload Demo</button>
-        <button id="btn-clear-tl">Golește TL</button>
+        <button id="btn-demo" class="primary" data-i18n="reloadDemo">Reload Demo</button>
+        <button id="btn-clear-tl" data-i18n="clearTL">Clear TL</button>
       </div>
       <div class="grid-2" style="margin-top:5px;">
-        <button id="btn-export-json">Exportă JSON</button>
-        <button id="btn-import-json">Importă JSON</button>
+        <button id="btn-export-json" data-i18n="exportJSON">Export JSON</button>
+        <button id="btn-import-json" data-i18n="importJSON">Import JSON</button>
       </div>
     </div>
   </div>
@@ -525,10 +554,10 @@
   <div id="timeline-panel" class="panel">
     <div class="tl-toolbar">
       <div class="tl-group">
-        <button id="btn-play" class="primary" style="min-width:74px;">▶ Play</button>
-        <button id="btn-stop">■ Stop</button>
-        <button id="btn-loop" class="active">Loop</button>
-        <select id="fps-select" style="width:72px; padding:4.5px;" title="FPS Stop-Motion">
+        <button id="btn-play" class="primary" style="min-width:78px;">▶ Play</button>
+        <button id="btn-stop" data-i18n="stopBtn">■ Stop</button>
+        <button id="btn-loop" class="active" data-i18n="loopBtn">Loop</button>
+        <select id="fps-select" style="width:72px; padding:4.5px;" title="Stop-Motion FPS" data-i18n-title="fpsTitle">
           <option value="12" selected>12 FPS</option>
           <option value="24">24 FPS</option>
           <option value="30">30 FPS</option>
@@ -541,7 +570,7 @@
           <option value="2">2×</option>
         </select>
         <div class="time-readout" id="time-readout">F0 • 0.00 / 3.00s</div>
-        <select id="dur-select" style="width:64px; padding:4.5px;" title="Durata">
+        <select id="dur-select" style="width:64px; padding:4.5px;" title="Duration" data-i18n-title="durTitle">
           <option value="2">2s</option>
           <option value="3" selected>3s</option>
           <option value="4">4s</option>
@@ -550,11 +579,11 @@
       </div>
 
       <div class="tl-group">
-        <button id="btn-prev-kf" title="Pasul anterior">&lt; Key</button>
-        <button id="btn-next-kf" title="Pasul următor">Key &gt;</button>
+        <button id="btn-prev-kf" title="Previous key" data-i18n-title="prevKeyTitle">&lt; Key</button>
+        <button id="btn-next-kf" title="Next key" data-i18n-title="nextKeyTitle">Key &gt;</button>
         <button id="btn-add-kf">+ Key (K)</button>
-        <button id="btn-cycle-kf" title="Schimbă modul pasului curent">Mod Pas</button>
-        <button id="btn-del-kf">Șterge</button>
+        <button id="btn-cycle-kf" title="Cycle current step mode" data-i18n-title="cycleStepTitle" data-i18n="cycleStep">Step Mode</button>
+        <button id="btn-del-kf" data-i18n="deleteKey">Delete</button>
         <button id="btn-rec-kf" class="rec-btn">● REC</button>
         <button id="btn-rec-vid" class="vid-btn">🎥 Video</button>
       </div>
@@ -581,6 +610,178 @@
     } from './importers.js';
     import { buildAK47 } from '../ak47_threejs/ak47.js';
     import { buildAK105Magpul } from '../weapons_threejs/ak105_magpul.js';
+
+    const I18N = {
+      en: {
+        title: 'Weapon Reload Studio — 4/6-Axis, Stop-Motion & Blender Import',
+        dropTitle: 'Drop 3D model here',
+        dropSub: '.glb / .gltf • .obj (+ .mtl) • .fbx (for .blend run scripts/blend_to_glb_studio.py)',
+        loading: 'Loading weapon...',
+        weaponLabel: 'Weapon',
+        importModel: 'Import Blender (.glb/.obj/.fbx)',
+        partsHeading: 'Parts & auto-mapped roles',
+        activePart: 'Active part',
+        wholeWeapon: 'Whole Weapon',
+        dof4Badge: '4 AXES',
+        dof6Badge: '6DoF',
+        axisMode: 'Axis Mode (Control)',
+        dof4: '4-Axis (Constrained)',
+        dof6: '6-Axis (6DoF)',
+        axisX: 'X (Front / Back)',
+        axisY: 'Y (Up / Down)',
+        axisZ: 'Z (Left / Right)',
+        axisRot4: 'Rotation (Active Axis)',
+        interpLabel: 'Interpolation & Stop-Motion (Quat Slerp)',
+        onionBtn: 'Onion Skin (-1 / +1)',
+        gizmoLabel: '3D Gizmo (Mouse)',
+        gizmoMove: 'Move (W)',
+        gizmoRotate: 'Rotate (E)',
+        gizmoHide: 'Hide (Q)',
+        resetPart: 'Reset Part',
+        resetAll: 'Reset Weapon',
+        patternExport: 'Pattern & Export',
+        reloadDemo: 'Reload Demo',
+        clearTL: 'Clear TL',
+        exportJSON: 'Export JSON',
+        importJSON: 'Import JSON',
+        play: '▶ Play',
+        pause: '⏸ Pause',
+        stopBtn: '■ Stop',
+        loopBtn: 'Loop',
+        fpsTitle: 'Stop-Motion FPS',
+        durTitle: 'Duration',
+        prevKeyTitle: 'Previous key',
+        nextKeyTitle: 'Next key',
+        cycleStepTitle: 'Cycle current step mode',
+        cycleStep: 'Step Mode',
+        deleteKey: 'Delete',
+        video: '🎥 Video',
+        stopVideo: '■ Stop',
+        partsMapped: (n) => `${n} auto-mapped parts`,
+        partsOne: '1 mesh',
+        partsImported: (n) => `${n} parts`,
+        toastLoaded: (name) => `Loaded: ${name}`,
+        toastLoadErr: (e) => `Load error: ${e}`,
+        toastDemo: (m, f) => `Reload Demo [${m.toUpperCase()} @ ${f} FPS]`,
+        toastInterp: (m) => `Interpolation: ${m.toUpperCase()}`,
+        toastCleared: 'Timeline cleared.',
+        toastKeySaved: (t, m) => `Key saved @ ${t.toFixed(2)}s [${m}]`,
+        toastKeyHint: 'Move the playhead onto a keyframe.',
+        toastKeyCycled: (t, m) => `Step @ ${t.toFixed(2)}s → ${m.toUpperCase()}`,
+        toastFps: (f) => `Stop-motion: ${f} FPS`,
+        toastRecOn: '● REC active! Move parts to capture discrete frames.',
+        toastRecOff: 'REC stopped.',
+        toastVidStart: 'Recording .webm video...',
+        toastVidDone: 'Video .webm downloaded!',
+        toastVidErr: (e) => `MediaRecorder error: ${e}`,
+        toastJsonExport: 'Pattern v2 exported (.json)!',
+        toastJsonImport: (n) => `Pattern imported: ${n}`,
+        toastJsonErr: (e) => `Invalid JSON: ${e}`,
+        toastKeyShort: (t) => `Key @ ${t.toFixed(2)}s`,
+      },
+      ro: {
+        title: 'Weapon Reload Studio — 4/6 Axe, Stop-Motion & Import Blender',
+        dropTitle: 'Trage aici modelul 3D',
+        dropSub: '.glb / .gltf • .obj (+ .mtl) • .fbx (pentru .blend rulează scripts/blend_to_glb_studio.py)',
+        loading: 'Se încarcă arma...',
+        weaponLabel: 'Armă',
+        importModel: 'Importă Blender (.glb/.obj/.fbx)',
+        partsHeading: 'Piese & roluri auto-mapate',
+        activePart: 'Piesă activă',
+        wholeWeapon: 'Întreaga Armă',
+        dof4Badge: '4 AXE',
+        dof6Badge: '6DoF',
+        axisMode: 'Mod Axe (Control)',
+        dof4: '4-Axe (Constrâns)',
+        dof6: '6-Axe (6DoF)',
+        axisX: 'X (Față / Spate)',
+        axisY: 'Y (Sus / Jos)',
+        axisZ: 'Z (Stânga / Dreapta)',
+        axisRot4: 'Rotație (Axă activă)',
+        interpLabel: 'Interpolare & Stop-Motion (Quat Slerp)',
+        onionBtn: 'Onion Skin (-1 / +1)',
+        gizmoLabel: 'Gizmo 3D (Mouse)',
+        gizmoMove: 'Mută (W)',
+        gizmoRotate: 'Rotire (E)',
+        gizmoHide: 'Ascunde (Q)',
+        resetPart: 'Reset Piesă',
+        resetAll: 'Reset Armă',
+        patternExport: 'Pattern & Export',
+        reloadDemo: 'Reload Demo',
+        clearTL: 'Golește TL',
+        exportJSON: 'Exportă JSON',
+        importJSON: 'Importă JSON',
+        play: '▶ Play',
+        pause: '⏸ Pauză',
+        stopBtn: '■ Stop',
+        loopBtn: 'Loop',
+        fpsTitle: 'FPS Stop-Motion',
+        durTitle: 'Durata',
+        prevKeyTitle: 'Pasul anterior',
+        nextKeyTitle: 'Pasul următor',
+        cycleStepTitle: 'Schimbă modul pasului curent',
+        cycleStep: 'Mod Pas',
+        deleteKey: 'Șterge',
+        video: '🎥 Video',
+        stopVideo: '■ Stop',
+        partsMapped: (n) => `${n} piese auto-mapate`,
+        partsOne: '1 mesh',
+        partsImported: (n) => `${n} piese`,
+        toastLoaded: (name) => `Încărcat: ${name}`,
+        toastLoadErr: (e) => `Eroare încărcare: ${e}`,
+        toastDemo: (m, f) => `Reload Demo [${m.toUpperCase()} @ ${f} FPS]`,
+        toastInterp: (m) => `Mod interpolare: ${m.toUpperCase()}`,
+        toastCleared: 'Timeline golit.',
+        toastKeySaved: (t, m) => `Keyframe salvat la ${t.toFixed(2)}s [${m}]`,
+        toastKeyHint: 'Mută playhead-ul peste un keyframe.',
+        toastKeyCycled: (t, m) => `Pas @ ${t.toFixed(2)}s → ${m.toUpperCase()}`,
+        toastFps: (f) => `Stop-motion: ${f} FPS`,
+        toastRecOn: '● REC activ! Mișcă piesele pentru cadre discrete.',
+        toastRecOff: 'REC oprit.',
+        toastVidStart: 'Se înregistrează video .webm...',
+        toastVidDone: 'Video .webm descărcat!',
+        toastVidErr: (e) => `Eroare MediaRecorder: ${e}`,
+        toastJsonExport: 'Pattern v2 exportat (.json)!',
+        toastJsonImport: (n) => `Pattern importat: ${n}`,
+        toastJsonErr: (e) => `JSON invalid: ${e}`,
+        toastKeyShort: (t) => `Key @ ${t.toFixed(2)}s`,
+      },
+    };
+
+    let lang = (typeof localStorage !== 'undefined' && localStorage.getItem('reload_studio_lang')) || 'en';
+    if (!I18N[lang]) lang = 'en';
+    const tr = (k) => I18N[lang][k];
+    const displayPartName = (p) => (p && p.isRoot ? tr('wholeWeapon') : (p ? p.name : '—'));
+
+    function applyLanguage(nextLang) {
+      lang = I18N[nextLang] ? nextLang : 'en';
+      try { localStorage.setItem('reload_studio_lang', lang); } catch (_) {}
+      document.documentElement.lang = lang;
+      document.title = tr('title');
+      document.querySelectorAll('[data-lang]').forEach((b) => b.classList.toggle('active', b.dataset.lang === lang));
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const val = tr(el.dataset.i18n);
+        if (typeof val === 'string') el.textContent = val;
+      });
+      document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+        const val = tr(el.dataset.i18nTitle);
+        if (typeof val === 'string') el.title = val;
+      });
+      const badge = document.getElementById('dof-badge');
+      if (badge) badge.textContent = dofMode === 6 ? tr('dof6Badge') : tr('dof4Badge');
+      const playBtn = document.getElementById('btn-play');
+      if (playBtn) playBtn.textContent = isPlaying ? tr('pause') : tr('play');
+      const vidBtn = document.getElementById('btn-rec-vid');
+      if (vidBtn) vidBtn.textContent = (mediaRec && mediaRec.state === 'recording') ? tr('stopVideo') : tr('video');
+      if (selectedPart) {
+        document.getElementById('active-part-label').textContent =
+          `${displayPartName(selectedPart)}${selectedPart.role && !selectedPart.isRoot ? ` [${selectedPart.role}]` : ''}`;
+      }
+      if (parts.length) renderPartsList();
+      if (lastMetaArgs) document.getElementById('weapon-meta').textContent = lastMetaArgs();
+    }
+
+    let lastMetaArgs = null;
 
     const toastEl = document.getElementById('status-toast');
     let toastTimer = null;
@@ -845,7 +1046,7 @@
     function selectPart(part) {
       selectedPart = part;
       document.getElementById('active-part-label').textContent =
-        part ? `${part.name}${part.role && !part.isRoot ? ` [${part.role}]` : ''}` : '—';
+        part ? `${displayPartName(part)}${part.role && !part.isRoot ? ` [${part.role}]` : ''}` : '—';
       highlightPart(part);
       if (part && gizmoMode !== 'off') {
         gizmo.attach(part.obj);
@@ -867,7 +1068,7 @@
         div.className = 'part-item' + (selectedPart === p ? ' active' : '');
         const kfCount = (tracks[p.name] || []).length;
         const roleTag = !p.isRoot && p.role ? `<span class="part-role">${p.role}</span>` : '';
-        div.innerHTML = `<span class="part-name">${p.name}</span>${roleTag}<span class="part-keys">${kfCount ? kfCount + 'k' : '—'}</span>`;
+        div.innerHTML = `<span class="part-name">${displayPartName(p)}</span>${roleTag}<span class="part-keys">${kfCount ? kfCount + 'k' : '—'}</span>`;
         div.onclick = () => selectPart(p);
         box.appendChild(div);
       }
@@ -943,7 +1144,7 @@
     // ---- Load Weapon (Catalog or Imported Blender File) ----
     function clearSceneWeapon() {
       isPlaying = false;
-      document.getElementById('btn-play').textContent = '▶ Play';
+      document.getElementById('btn-play').textContent = tr('play');
       gizmo.detach();
       clearHighlight();
       clearOnion();
@@ -953,17 +1154,18 @@
       currentTime = 0;
     }
 
-    function finalizeLoadedWeapon(label, metaText, lengthHint) {
+    function finalizeLoadedWeapon(label, metaFn, lengthHint) {
       const dist = Math.max(0.42, (lengthHint || 0.85) * 1.15);
       camera.position.set(dist * 0.45, dist * 0.22, dist * 0.92);
       orbit.target.set(0, 0, 0);
       orbit.update();
 
-      document.getElementById('weapon-meta').textContent = metaText;
+      lastMetaArgs = metaFn;
+      document.getElementById('weapon-meta').textContent = metaFn();
       const magPart = parts.find((p) => p.role === 'Magazine');
       selectPart(magPart || parts[0]);
       applyAnimationAt(0);
-      toast(`Încărcat: ${label}`);
+      toast(tr('toastLoaded')(label));
     }
 
     async function loadWeapon(id) {
@@ -1046,11 +1248,14 @@
           }
         }
 
-        const multi = parts.length > 1 ? `${parts.length - 1} piese auto-mapate` : '1 mesh';
-        finalizeLoadedWeapon(meta.name, `${meta.lengthM.toFixed(3)} m • ${multi}`, meta.lengthM);
+        finalizeLoadedWeapon(
+          meta.name,
+          () => `${meta.lengthM.toFixed(3)} m • ${parts.length > 1 ? tr('partsMapped')(parts.length - 1) : tr('partsOne')}`,
+          meta.lengthM
+        );
       } catch (err) {
         console.error(err);
-        toast(`Eroare încărcare: ${err.message || err}`, 4200);
+        toast(tr('toastLoadErr')(err.message || err), 4200);
       } finally {
         document.getElementById('loading').style.display = 'none';
       }
@@ -1059,7 +1264,7 @@
     async function handleImportedFiles(fileList) {
       document.getElementById('loading').style.display = 'block';
       try {
-        const res = await importWeaponFiles(fileList);
+        const res = await importWeaponFiles(fileList, lang);
         clearSceneWeapon();
         activeWeaponId = res.sourceName.replace(/\.[^.]+$/, '');
 
@@ -1098,7 +1303,7 @@
         const lenM = Math.max(res.sizeM.x, res.sizeM.y, res.sizeM.z);
         finalizeLoadedWeapon(
           `${res.sourceName} (${res.format})`,
-          `${res.format} • ${res.scaleLabel} • ${Math.max(1, parts.length - 1)} piese`,
+          () => `${res.format} • ${res.scaleLabel} • ${tr('partsImported')(Math.max(1, parts.length - 1))}`,
           lenM
         );
       } catch (err) {
@@ -1153,10 +1358,15 @@
 
       currentTime = 0;
       isPlaying = true;
-      document.getElementById('btn-play').textContent = '⏸ Pauză';
+      document.getElementById('btn-play').textContent = tr('pause');
       renderPartsList(); renderTimeline(); applyAnimationAt(0);
-      toast(`Reload Demo [${interpMode.toUpperCase()} @ ${fps} FPS]`);
+      toast(tr('toastDemo')(interpMode, fps));
     }
+
+    // ---- Language Switcher (EN / RO, top-right) ----
+    document.querySelectorAll('[data-lang]').forEach((btn) => {
+      btn.addEventListener('click', () => applyLanguage(btn.dataset.lang));
+    });
 
     // ---- UI Wiring ----
     selWeapon.addEventListener('change', () => loadWeapon(selWeapon.value));
@@ -1192,7 +1402,7 @@
       btn.addEventListener('click', () => {
         dofMode = Number(btn.dataset.dof);
         document.querySelectorAll('[data-dof]').forEach((b) => b.classList.toggle('active', b === btn));
-        document.getElementById('dof-badge').textContent = dofMode === 6 ? '6DoF' : '4 AXE';
+        document.getElementById('dof-badge').textContent = dofMode === 6 ? tr('dof6Badge') : tr('dof4Badge');
         document.getElementById('rot-4-box').style.display = dofMode === 4 ? 'flex' : 'none';
         document.getElementById('rot-6-box').style.display = dofMode === 6 ? 'flex' : 'none';
         syncSlidersFromPart(selectedPart);
@@ -1236,7 +1446,7 @@
         document.querySelectorAll('[data-interp]').forEach((b) => b.classList.toggle('cyan-active', b === btn));
         applyAnimationAt(currentTime);
         renderTimeline();
-        toast(`Mod interpolare: ${interpMode.toUpperCase()}`);
+        toast(tr('toastInterp')(interpMode));
       });
     });
 
@@ -1291,7 +1501,7 @@
     });
     document.getElementById('btn-demo').addEventListener('click', loadDemoReload);
     document.getElementById('btn-clear-tl').addEventListener('click', () => {
-      tracks = {}; renderPartsList(); renderTimeline(); clearOnion(); toast('Timeline golit.');
+      tracks = {}; renderPartsList(); renderTimeline(); clearOnion(); toast(tr('toastCleared'));
     });
 
     document.getElementById('btn-prev-kf').addEventListener('click', () => {
@@ -1307,18 +1517,18 @@
 
     document.getElementById('btn-add-kf').addEventListener('click', () => {
       captureKeyframe(selectedPart, currentTime);
-      toast(`Key salvat @ ${quantizeTime(currentTime).toFixed(2)}s [${interpMode}]`);
+      toast(tr('toastKeySaved')(quantizeTime(currentTime), interpMode));
     });
 
     document.getElementById('btn-cycle-kf').addEventListener('click', () => {
       if (!selectedPart || !tracks[selectedPart.name]) return;
       const kf = tracks[selectedPart.name].find((k) => Math.abs(k.t - currentTime) < 0.06);
-      if (!kf) { toast('Mută playhead-ul peste un keyframe.'); return; }
+      if (!kf) { toast(tr('toastKeyHint')); return; }
       const order = ['step', 'linear', 'ease'];
       const nxt = order[(order.indexOf(kf.interp || interpMode) + 1) % order.length];
       kf.interp = nxt;
       renderTimeline(); applyAnimationAt(currentTime);
-      toast(`Pas @ ${kf.t.toFixed(2)}s → ${nxt.toUpperCase()}`);
+      toast(tr('toastKeyCycled')(kf.t, nxt));
     });
 
     document.getElementById('btn-del-kf').addEventListener('click', () => {
@@ -1329,11 +1539,11 @@
 
     document.getElementById('btn-play').addEventListener('click', () => {
       isPlaying = !isPlaying;
-      document.getElementById('btn-play').textContent = isPlaying ? '⏸ Pauză' : '▶ Play';
+      document.getElementById('btn-play').textContent = isPlaying ? tr('pause') : tr('play');
     });
     document.getElementById('btn-stop').addEventListener('click', () => {
       isPlaying = false; isRecKeyframes = false;
-      document.getElementById('btn-play').textContent = '▶ Play';
+      document.getElementById('btn-play').textContent = tr('play');
       document.getElementById('btn-rec-kf').classList.remove('recording');
       currentTime = 0; applyAnimationAt(0);
     });
@@ -1341,7 +1551,7 @@
       isLooping = !isLooping; e.currentTarget.classList.toggle('active', isLooping);
     });
     document.getElementById('fps-select').addEventListener('change', (e) => {
-      fps = Number(e.target.value); applyAnimationAt(currentTime); toast(`Stop-motion: ${fps} FPS`);
+      fps = Number(e.target.value); applyAnimationAt(currentTime); toast(tr('toastFps')(fps));
     });
     document.getElementById('speed-select').addEventListener('change', (e) => { speed = Number(e.target.value); });
     document.getElementById('dur-select').addEventListener('change', (e) => {
@@ -1356,9 +1566,9 @@
       btnRecKf.classList.toggle('recording', isRecKeyframes);
       if (isRecKeyframes) {
         isPlaying = true;
-        document.getElementById('btn-play').textContent = '⏸ Pauză';
-        toast('● REC activ! Mișcă piesele pentru cadre discrete.');
-      } else toast('REC oprit.');
+        document.getElementById('btn-play').textContent = tr('pause');
+        toast(tr('toastRecOn'));
+      } else toast(tr('toastRecOff'));
     });
 
     // Video Recorder (.webm)
@@ -1377,13 +1587,13 @@
           const url = URL.createObjectURL(new Blob(videoChunks, { type: mime }));
           const a = document.createElement('a'); a.href = url; a.download = `${activeWeaponId}_reload.webm`; a.click();
           URL.revokeObjectURL(url);
-          btnRecVid.classList.remove('recording'); btnRecVid.textContent = '🎥 Video';
-          toast('Video .webm descărcat!');
+          btnRecVid.classList.remove('recording'); btnRecVid.textContent = tr('video');
+          toast(tr('toastVidDone'));
         };
         mediaRec.start();
-        btnRecVid.classList.add('recording'); btnRecVid.textContent = '■ Stop';
-        toast('Se înregistrează video .webm...');
-      } catch (err) { toast('Eroare MediaRecorder: ' + err.message); }
+        btnRecVid.classList.add('recording'); btnRecVid.textContent = tr('stopVideo');
+        toast(tr('toastVidStart'));
+      } catch (err) { toast(tr('toastVidErr')(err.message)); }
     });
 
     // JSON Export / Import (v2 format + backwards-compatible v1)
@@ -1397,7 +1607,7 @@
       const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
       const a = document.createElement('a'); a.href = url; a.download = `${activeWeaponId}_reload_v2.json`; a.click();
       URL.revokeObjectURL(url);
-      toast('Pattern v2 exportat (.json)!');
+      toast(tr('toastJsonExport'));
     });
     document.getElementById('btn-import-json').addEventListener('click', () => {
       document.getElementById('import-json-file').click();
@@ -1418,8 +1628,8 @@
           tracks[name] = Array.isArray(val) ? val : (val.keys || []);
         }
         renderPartsList(); renderTimeline(); applyAnimationAt(0);
-        toast(`Pattern importat: ${file.name}`);
-      } catch (err) { toast('JSON invalid: ' + err.message); }
+        toast(tr('toastJsonImport')(file.name));
+      } catch (err) { toast(tr('toastJsonErr')(err.message)); }
       ev.target.value = '';
     });
 
@@ -1433,7 +1643,7 @@
       applyAnimationAt(currentTime);
     };
     trackWrap.addEventListener('pointerdown', (ev) => {
-      scrubbing = true; isPlaying = false; document.getElementById('btn-play').textContent = '▶ Play'; scrubAt(ev.clientX);
+      scrubbing = true; isPlaying = false; document.getElementById('btn-play').textContent = tr('play'); scrubAt(ev.clientX);
     });
     window.addEventListener('pointermove', (ev) => { if (scrubbing) scrubAt(ev.clientX); });
     window.addEventListener('pointerup', () => { scrubbing = false; });
@@ -1445,7 +1655,7 @@
       if (k === 'w') setGizmoMode('translate');
       else if (k === 'e') setGizmoMode('rotate');
       else if (k === 'q') setGizmoMode('off');
-      else if (k === 'k') { captureKeyframe(selectedPart, currentTime); toast(`Key @ ${quantizeTime(currentTime).toFixed(2)}s`); }
+      else if (k === 'k') { captureKeyframe(selectedPart, currentTime); toast(tr('toastKeyShort')(quantizeTime(currentTime))); }
       else if (k === ' ') { ev.preventDefault(); document.getElementById('btn-play').click(); }
     });
 
@@ -1463,7 +1673,7 @@
         currentTime += dt * speed;
         if (currentTime >= duration) {
           if (isLooping) currentTime %= duration;
-          else { currentTime = duration; isPlaying = false; document.getElementById('btn-play').textContent = '▶ Play'; }
+          else { currentTime = duration; isPlaying = false; document.getElementById('btn-play').textContent = tr('play'); }
         }
         applyAnimationAt(currentTime);
       }
@@ -1472,6 +1682,7 @@
     }
     animate();
 
+    applyLanguage(lang);
     loadWeapon('ak105_js');
   </script>
 </body>
