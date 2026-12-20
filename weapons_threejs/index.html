@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weapons 1:1 Three.js Blueprint Studio — AK-105 Magpul</title>
+  <style>
+    :root {
+      --panel: rgba(16, 20, 26, 0.84);
+      --border: rgba(255, 255, 255, 0.13);
+      --text: #eef1f5;
+      --muted: #9aa6b8;
+      --accent: #e59648;
+      --accent-soft: rgba(229, 150, 72, 0.22);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #14181f;
+      color: var(--text);
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    #canvas-wrap { position: fixed; inset: 0; }
+
+    #overlay-img {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+      opacity: 0;
+      display: none;
+      z-index: 4;
+    }
+
+    .hud-title {
+      position: fixed;
+      top: 16px;
+      left: 18px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      border-radius: 12px;
+      padding: 11px 15px;
+      z-index: 10;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+    }
+
+    .hud-title h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(229, 150, 72, 0.48);
+    }
+
+    .hud-stats {
+      margin-top: 5px;
+      font-size: 11px;
+      color: var(--muted);
+      font-family: "Consolas", monospace;
+    }
+
+    .hud-panel {
+      position: fixed;
+      top: 16px;
+      right: 18px;
+      width: 268px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      border-radius: 12px;
+      padding: 13px;
+      z-index: 10;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+
+    button {
+      appearance: none;
+      background: rgba(255, 255, 255, 0.055);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6.5px 8px;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.25); }
+    button.active { background: var(--accent-soft); border-color: var(--accent); color: #ffd7ac; }
+    button.full { width: 100%; }
+    button.primary {
+      background: linear-gradient(135deg, #c9732e, #e59648);
+      border-color: #f4b678;
+      color: #16100a;
+      font-weight: 700;
+      width: 100%;
+    }
+
+    .slider-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      margin-bottom: 3px;
+    }
+    .slider-row span:last-child { font-family: "Consolas", monospace; color: var(--accent); }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+    .hint {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 14px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    #err {
+      display: none;
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #421414;
+      color: #ffd7d7;
+      border: 1px solid #ff6b6b;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 12px;
+      z-index: 999;
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+  <img id="overlay-img" alt="Referință AK-105 Magpul" />
+  <div id="err"></div>
+
+  <div class="hud-title">
+    <h1>10_AR_AK105_Magpul <span class="badge">1 / 27 THREE.JS 1:1</span></h1>
+    <div class="hud-stats" id="stats">Se construiește geometria...</div>
+  </div>
+
+  <div class="hud-panel">
+    <div>
+      <div class="label">Material</div>
+      <div class="grid-3">
+        <button data-mat="photo" class="active">Foto 1:1</button>
+        <button data-mat="pbr">PBR</button>
+        <button data-mat="clay">Clay</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="label">Verificare 1:1 peste Poză</div>
+      <button id="btn-overlay" class="full">Suprapunere Ortografică 50%</button>
+      <div id="overlay-controls" style="display:none; margin-top:7px;">
+        <div class="slider-row"><span>Opacitate poză</span><span id="ov-val">50%</span></div>
+        <input id="ov-slider" type="range" min="0" max="100" value="50" />
+      </div>
+    </div>
+
+    <div>
+      <div class="label">Camere</div>
+      <div class="grid-2">
+        <button data-cam="hero" class="active">3/4 Față</button>
+        <button data-cam="side">Lateral Foto</button>
+        <button data-cam="right">Dreapta</button>
+        <button data-cam="top">Sus</button>
+        <button data-cam="optic">Red Dot</button>
+        <button data-cam="hg">Uluc / Lanternă</button>
+        <button data-cam="muzzle">Gura Țevii</button>
+        <button data-cam="front">Față</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="slider-row">
+        <span class="label" style="margin:0;">Descompunere</span>
+        <span id="exp-val">0%</span>
+      </div>
+      <input id="exp-slider" type="range" min="0" max="100" value="0" />
+    </div>
+
+    <div class="grid-2">
+      <button id="btn-wire">Wireframe</button>
+      <button id="btn-spin">Auto-Rotație</button>
+    </div>
+
+    <button id="btn-export" class="primary">Exportă GLB</button>
+  </div>
+
+  <div class="hint">Click stânga: rotire • Scroll: zoom • Click dreapta: pan</div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+    import { buildAK105Magpul, AK105_CALIB } from './ak105_magpul.js';
+
+    const showErr = (m) => {
+      const e = document.getElementById('err');
+      e.style.display = 'block';
+      e.textContent = m;
+      console.error(m);
+    };
+
+    function buildEnv(renderer) {
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color('#2a2f38');
+      const panel = (w, h, col, k, p, r) => {
+        const m = new THREE.Mesh(
+          new THREE.PlaneGeometry(w, h),
+          new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(k), side: THREE.DoubleSide })
+        );
+        m.position.set(...p);
+        m.rotation.set(...r);
+        envScene.add(m);
+      };
+      panel(14, 2.2, '#fff7ec', 3.4, [0, 5.2, -2.5], [Math.PI / 2, 0, 0]);
+      panel(12, 2.2, '#b9d4ff', 2.8, [0, 4.6, 3.5], [Math.PI / 2.6, 0, 0]);
+      panel(9, 4, '#ffebd6', 1.9, [5, 1.5, -5], [0, -Math.PI * 0.2, 0]);
+      panel(9, 4, '#a8c8f8', 2.1, [-5, 2.0, 5], [0, Math.PI * 0.8, 0]);
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const tex = pmrem.fromScene(envScene, 0.03).texture;
+      pmrem.dispose();
+      return tex;
+    }
+
+    try {
+      const wrap = document.getElementById('canvas-wrap');
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      wrap.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color('#1a1f26');
+      scene.environment = buildEnv(renderer);
+      scene.environmentIntensity = 0.82;
+
+      const key = new THREE.DirectionalLight(0xfff5e8, 2.3);
+      key.position.set(1.0, 1.8, -1.6);
+      key.castShadow = true;
+      key.shadow.mapSize.set(2048, 2048);
+      key.shadow.camera.left = -0.6;
+      key.shadow.camera.right = 0.6;
+      key.shadow.camera.top = 0.4;
+      key.shadow.camera.bottom = -0.4;
+      scene.add(key);
+
+      const rim = new THREE.DirectionalLight(0xaac8ff, 1.4);
+      rim.position.set(-1.2, 1.0, 1.4);
+      scene.add(rim);
+
+      scene.add(new THREE.HemisphereLight(0xd4dce8, 0x262b33, 0.55));
+
+      const loader = new THREE.TextureLoader();
+      const photoTex = await loader.loadAsync(AK105_CALIB.photoUrl);
+      photoTex.colorSpace = THREE.SRGBColorSpace;
+      photoTex.anisotropy = 16;
+
+      const gun = buildAK105Magpul(photoTex);
+      scene.add(gun.group);
+
+      const c = gun.center;
+      document.getElementById('stats').textContent =
+        `${gun.stats.tris.toLocaleString('ro-RO')} tris • ${gun.stats.meshes} piese • ` +
+        `${gun.stats.lengthMM.toFixed(0)} × ${gun.stats.heightMM.toFixed(0)} × ${gun.stats.widthMM.toFixed(0)} mm`;
+
+      const perspCam = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.01, 20);
+      const orthoCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 20);
+      let activeCam = perspCam;
+
+      const controls = new OrbitControls(perspCam, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.07;
+      controls.minDistance = 0.10;
+      controls.maxDistance = 3.0;
+
+      // Exact blueprint 2576x1449 camera framing for 1:1 silhouette overlay
+      function fitOrthoToPhoto() {
+        const { S, U0, V0, photoW, photoH } = AK105_CALIB;
+        const aspect = window.innerWidth / window.innerHeight;
+        const imgAspect = photoW / photoH;
+        const fullW = photoW * S;
+        const fullH = photoH * S;
+        let viewW = fullW;
+        let viewH = fullH;
+        if (aspect > imgAspect) viewW = fullH * aspect;
+        else viewH = fullW / aspect;
+        orthoCam.left = -viewW * 0.5;
+        orthoCam.right = viewW * 0.5;
+        orthoCam.top = viewH * 0.5;
+        orthoCam.bottom = -viewH * 0.5;
+        orthoCam.updateProjectionMatrix();
+        // Blueprint center in Three.js coords: u = photoW/2, v = photoH/2
+        const cx = -(photoW * 0.5 - U0) * S;
+        const cy = -(photoH * 0.5 - V0) * S;
+        orthoCam.position.set(cx, cy, -1.5);
+        orthoCam.lookAt(cx, cy, 0);
+      }
+      fitOrthoToPhoto();
+
+      const presets = {
+        hero:   { pos: [c.x + 0.42, c.y + 0.18, -0.78], target: [c.x, c.y, c.z] },
+        side:   { pos: [c.x, c.y, -1.12],               target: [c.x, c.y, c.z] },
+        right:  { pos: [c.x, c.y, 1.12],                target: [c.x, c.y, c.z] },
+        top:    { pos: [c.x, c.y + 1.10, -0.001],       target: [c.x, c.y, c.z] },
+        front:  { pos: [c.x + 0.92, c.y + 0.02, 0.0],   target: [c.x, c.y, c.z] },
+        optic:  { pos: [c.x + 0.08, c.y + 0.16, -0.26], target: [c.x - 0.05, c.y + 0.10, 0] },
+        hg:     { pos: [c.x + 0.30, c.y + 0.08, -0.34], target: [c.x + 0.18, c.y + 0.01, -0.02] },
+        muzzle: { pos: [c.x + 0.52, c.y + 0.08, -0.26], target: [c.x + 0.32, c.y + 0.03, 0] },
+      };
+
+      let anim = null;
+      let overlayOn = false;
+      const overlayImg = document.getElementById('overlay-img');
+      overlayImg.src = AK105_CALIB.photoUrl;
+      const ovControls = document.getElementById('overlay-controls');
+      const ovBtn = document.getElementById('btn-overlay');
+
+      function setOverlay(on) {
+        overlayOn = on;
+        ovBtn.classList.toggle('active', on);
+        ovControls.style.display = on ? 'block' : 'none';
+        overlayImg.style.display = on ? 'block' : 'none';
+        overlayImg.style.opacity = String(Number(document.getElementById('ov-slider').value) / 100);
+        activeCam = on ? orthoCam : perspCam;
+        controls.enabled = !on;
+        scene.background = new THREE.Color(on ? '#666b73' : '#1a1f26');
+        if (on) {
+          fitOrthoToPhoto();
+          gun.setExplode(0);
+          document.getElementById('exp-slider').value = '0';
+          document.getElementById('exp-val').textContent = '0%';
+        }
+      }
+
+      function goPreset(name, instant = false) {
+        if (overlayOn) setOverlay(false);
+        const p = presets[name];
+        if (!p) return;
+        document.querySelectorAll('[data-cam]').forEach((b) => b.classList.toggle('active', b.dataset.cam === name));
+        if (instant) {
+          perspCam.position.set(...p.pos);
+          controls.target.set(...p.target);
+          controls.update();
+          anim = null;
+        } else {
+          anim = {
+            sp: perspCam.position.clone(),
+            ep: new THREE.Vector3(...p.pos),
+            st: controls.target.clone(),
+            et: new THREE.Vector3(...p.target),
+            t: 0,
+          };
+        }
+      }
+      goPreset('hero', true);
+
+      document.querySelectorAll('[data-mat]').forEach((b) => {
+        b.addEventListener('click', () => {
+          document.querySelectorAll('[data-mat]').forEach((x) => x.classList.toggle('active', x === b));
+          gun.setMaterialMode(b.dataset.mat);
+        });
+      });
+
+      document.querySelectorAll('[data-cam]').forEach((b) => {
+        b.addEventListener('click', () => goPreset(b.dataset.cam));
+      });
+
+      ovBtn.addEventListener('click', () => setOverlay(!overlayOn));
+      document.getElementById('ov-slider').addEventListener('input', (e) => {
+        const v = Number(e.target.value);
+        document.getElementById('ov-val').textContent = `${v}%`;
+        overlayImg.style.opacity = String(v / 100);
+      });
+
+      document.getElementById('exp-slider').addEventListener('input', (e) => {
+        const v = Number(e.target.value);
+        document.getElementById('exp-val').textContent = `${v}%`;
+        gun.setExplode(v / 100);
+      });
+
+      let wire = false;
+      document.getElementById('btn-wire').addEventListener('click', (e) => {
+        wire = !wire;
+        e.currentTarget.classList.toggle('active', wire);
+        gun.setWireframe(wire);
+      });
+
+      let spin = false;
+      document.getElementById('btn-spin').addEventListener('click', (e) => {
+        spin = !spin;
+        e.currentTarget.classList.toggle('active', spin);
+        controls.autoRotate = spin;
+        controls.autoRotateSpeed = 1.6;
+      });
+
+      document.getElementById('btn-export').addEventListener('click', () => {
+        new GLTFExporter().parse(
+          gun.group,
+          (res) => {
+            const url = URL.createObjectURL(new Blob([res], { type: 'model/gltf-binary' }));
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'ak105_magpul_threejs.glb';
+            a.click();
+            URL.revokeObjectURL(url);
+          },
+          (err) => showErr('Eroare export GLB: ' + err),
+          { binary: true }
+        );
+      });
+
+      window.addEventListener('resize', () => {
+        perspCam.aspect = window.innerWidth / window.innerHeight;
+        perspCam.updateProjectionMatrix();
+        fitOrthoToPhoto();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      const clock = new THREE.Clock();
+      function tick() {
+        requestAnimationFrame(tick);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        if (anim && !overlayOn) {
+          anim.t = Math.min(1, anim.t + dt * 2.8);
+          const e = 1 - Math.pow(1 - anim.t, 3);
+          perspCam.position.lerpVectors(anim.sp, anim.ep, e);
+          controls.target.lerpVectors(anim.st, anim.et, e);
+          if (anim.t >= 1) anim = null;
+        }
+        if (!overlayOn) controls.update();
+        renderer.render(scene, activeCam);
+      }
+      tick();
+    } catch (e) {
+      showErr('Eroare Three.js: ' + (e && e.message ? e.message : e));
+    }
+  </script>
+</body>
+</html>

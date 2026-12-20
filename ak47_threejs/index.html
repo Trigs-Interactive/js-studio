@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AK-47 / AKM — High-Definition Three.js PBR</title>
+  <style>
+    :root {
+      --panel: rgba(16, 20, 26, 0.80);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #eef1f5;
+      --muted: #98a3b3;
+      --accent: #e49446;
+      --accent-soft: rgba(228, 148, 70, 0.22);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #1d242e 0%, #0d1015 68%, #07090c 100%);
+      color: var(--text);
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    #canvas-wrap { position: fixed; inset: 0; }
+
+    .hud-title {
+      position: fixed;
+      top: 18px;
+      left: 20px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: 12px;
+      padding: 12px 16px;
+      pointer-events: none;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.40);
+    }
+
+    .hud-title h1 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(228, 148, 70, 0.48);
+    }
+
+    .hud-stats {
+      margin-top: 6px;
+      font-size: 11.5px;
+      color: var(--muted);
+      font-family: "Consolas", "Courier New", monospace;
+    }
+
+    .hud-panel {
+      position: fixed;
+      top: 18px;
+      right: 20px;
+      width: 264px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.40);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    button {
+      appearance: none;
+      background: rgba(255, 255, 255, 0.055);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    button:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    button.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #ffd7ac;
+    }
+
+    button.full { width: 100%; }
+
+    button.primary {
+      background: linear-gradient(135deg, #c9732e, #e49446);
+      border-color: #f4b678;
+      color: #16100a;
+      font-weight: 700;
+      width: 100%;
+    }
+
+    button.primary:hover { filter: brightness(1.08); }
+
+    .slider-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+
+    .slider-row span:last-child {
+      font-family: "Consolas", monospace;
+      color: var(--accent);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .hint {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+
+    #error-banner {
+      display: none;
+      position: fixed;
+      inset: 20px auto auto 50%;
+      transform: translateX(-50%);
+      background: #421414;
+      color: #ffd7d7;
+      border: 1px solid #ff6b6b;
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-size: 13px;
+      z-index: 999;
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+  <div id="error-banner"></div>
+
+  <div class="hud-title">
+    <h1>AK-47 / AKM <span class="badge">HD NORMAL PBR</span></h1>
+    <div class="hud-stats" id="stats">Se generează texturile 1024px &amp; geometria...</div>
+  </div>
+
+  <div class="hud-panel">
+    <div>
+      <div class="section-label">Camere</div>
+      <div class="btn-grid">
+        <button data-cam="hero" class="active">3/4 Față</button>
+        <button data-cam="right">Dreapta</button>
+        <button data-cam="left">Stânga (Rail)</button>
+        <button data-cam="top">Sus (Scară)</button>
+        <button data-cam="receiver">Mecanism</button>
+        <button data-cam="muzzle">Gura Țevii</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Finisaj</div>
+      <div class="btn-grid">
+        <button id="btn-wood" class="active">Lemn Clasic</button>
+        <button id="btn-poly">Polimer Negru</button>
+      </div>
+    </div>
+
+    <div>
+      <button id="btn-cover" class="full">Capotă Deschisă (Intern)</button>
+    </div>
+
+    <div>
+      <div class="slider-row">
+        <span class="section-label" style="margin:0;">Descompunere</span>
+        <span id="explode-val">0%</span>
+      </div>
+      <input id="explode-slider" type="range" min="0" max="100" value="0" />
+    </div>
+
+    <div class="btn-grid">
+      <button id="btn-wire">Wireframe</button>
+      <button id="btn-spin">Auto-Rotație</button>
+    </div>
+
+    <button id="btn-export" class="primary">Exportă GLB</button>
+  </div>
+
+  <div class="hint">Click stânga: rotire • Scroll: zoom • Click dreapta: pan</div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+    import { buildAK47 } from './ak47.js';
+
+    const showError = (msg) => {
+      const el = document.getElementById('error-banner');
+      el.style.display = 'block';
+      el.textContent = msg;
+      console.error(msg);
+    };
+
+    /**
+     * Custom procedural photography softbox environment for razor-sharp
+     * specular streaks across blued steel, stamped ribs, barrel & chrome bolt carrier.
+     */
+    function buildStudioEnvironment(renderer) {
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color('#0c0f14');
+
+      const addPanel = (w, h, color, intensity, pos, rot) => {
+        const mat = new THREE.MeshBasicMaterial({
+          color: new THREE.Color(color).multiplyScalar(intensity),
+          side: THREE.DoubleSide,
+        });
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+        m.position.set(...pos);
+        m.rotation.set(...rot);
+        envScene.add(m);
+      };
+
+      // Long crisp overhead strip softbox (classic firearm studio highlight line!)
+      addPanel(14, 1.8, '#fff7ec', 4.5, [0, 5.2, 1.5], [Math.PI / 2, 0, 0]);
+      // Secondary rear overhead kicker strip
+      addPanel(12, 1.2, '#b9d4ff', 3.4, [0, 4.6, -3.5], [Math.PI / 2.6, 0, 0]);
+      // Warm key fill panel on front-right (+Z)
+      addPanel(8, 3.5, '#ffebd6', 2.4, [4.5, 1.8, 5.5], [0, -Math.PI * 0.85, 0]);
+      // Cool crisp rim panel on back-left (-Z)
+      addPanel(10, 2.8, '#a8c8f8', 3.0, [-3.0, 2.2, -5.8], [0, Math.PI * 0.12, 0]);
+      // Subtle floor bounce
+      addPanel(16, 16, '#2a303a', 0.9, [0, -4.5, 0], [-Math.PI / 2, 0, 0]);
+      // Tiny bright pinpoint highlight on muzzle side for crisp barrel reflections
+      addPanel(2.2, 2.2, '#ffffff', 5.5, [6.5, 2.6, 2.8], [0, -Math.PI * 0.65, 0]);
+
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      pmrem.compileEquirectangularShader();
+      const rt = pmrem.fromScene(envScene, 0.02);
+      pmrem.dispose();
+      return rt.texture;
+    }
+
+    try {
+      const wrap = document.getElementById('canvas-wrap');
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.18;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      wrap.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color('#12161c');
+      scene.fog = new THREE.Fog('#12161c', 2.6, 6.2);
+
+      scene.environment = buildStudioEnvironment(renderer);
+      scene.environmentIntensity = 0.95;
+
+      // Studio three-point rig with crisp 4K shadow map
+      const keyLight = new THREE.DirectionalLight(0xfff4e6, 2.7);
+      keyLight.position.set(1.2, 1.9, 1.5);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.set(4096, 4096);
+      keyLight.shadow.camera.near = 0.2;
+      keyLight.shadow.camera.far = 6.0;
+      keyLight.shadow.camera.left = -0.65;
+      keyLight.shadow.camera.right = 0.65;
+      keyLight.shadow.camera.top = 0.45;
+      keyLight.shadow.camera.bottom = -0.45;
+      keyLight.shadow.bias = -0.00025;
+      keyLight.shadow.normalBias = 0.006;
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0xaecbff, 1.8);
+      rimLight.position.set(-1.3, 1.0, -1.3);
+      scene.add(rimLight);
+
+      const fillLight = new THREE.DirectionalLight(0xd9e1ec, 0.7);
+      fillLight.position.set(-0.6, -0.4, 1.4);
+      scene.add(fillLight);
+
+      const hemiLight = new THREE.HemisphereLight(0xcdd6e4, 0x1d2228, 0.40);
+      scene.add(hemiLight);
+
+      // Clean dark studio floor + subtle precision engineering grid
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(8, 8),
+        new THREE.MeshStandardMaterial({ color: 0x151a21, roughness: 0.72, metalness: 0.16 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.y = -0.22;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      const grid = new THREE.GridHelper(3.0, 30, 0x2d3744, 0x1c232d);
+      grid.position.y = -0.219;
+      scene.add(grid);
+
+      // Build High-Definition AK-47 / AKM
+      const ak = buildAK47();
+      scene.add(ak.group);
+
+      document.getElementById('stats').textContent =
+        `${ak.stats.tris.toLocaleString('ro-RO')} tris • ${ak.stats.meshes} mesh-uri • ` +
+        `${ak.stats.lengthMM.toFixed(0)} × ${ak.stats.heightMM.toFixed(0)} × ${ak.stats.widthMM.toFixed(0)} mm`;
+
+      const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.01, 20);
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.07;
+      controls.minDistance = 0.14;
+      controls.maxDistance = 3.2;
+
+      const presets = {
+        hero:     { pos: [0.54, 0.22, 0.78], target: [0.01, -0.01, 0.0] },
+        right:    { pos: [0.0, 0.02, 1.06],  target: [0.0, -0.01, 0.0] },
+        left:     { pos: [-0.04, 0.04, -1.02], target: [0.0, -0.01, 0.0] },
+        top:      { pos: [0.02, 1.06, 0.02], target: [0.02, 0.02, 0.0] },
+        receiver: { pos: [0.03, 0.11, 0.34], target: [-0.06, 0.05, 0.0] },
+        muzzle:   { pos: [0.58, 0.09, 0.21], target: [0.37, 0.05, 0.0] },
+      };
+
+      let animCam = null;
+      function goToPreset(name, instant = false) {
+        const p = presets[name];
+        if (!p) return;
+        document.querySelectorAll('[data-cam]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.cam === name);
+        });
+        if (instant) {
+          camera.position.set(...p.pos);
+          controls.target.set(...p.target);
+          controls.update();
+          animCam = null;
+        } else {
+          animCam = {
+            startPos: camera.position.clone(),
+            endPos: new THREE.Vector3(...p.pos),
+            startTarget: controls.target.clone(),
+            endTarget: new THREE.Vector3(...p.target),
+            t: 0,
+          };
+        }
+      }
+
+      goToPreset('hero', true);
+
+      // Debug hooks
+      window.__AK = ak;
+      window.__setPreset = (name) => { goToPreset(name, true); renderer.render(scene, camera); };
+      window.__setExplode = (pct) => {
+        const v = Math.max(0, Math.min(100, pct));
+        document.getElementById('explode-slider').value = String(v);
+        document.getElementById('explode-val').textContent = `${v}%`;
+        ak.setExplode(v / 100);
+        renderer.render(scene, camera);
+      };
+      window.__setTheme = (theme) => {
+        ak.setTheme(theme);
+        document.getElementById('btn-wood').classList.toggle('active', theme === 'wood');
+        document.getElementById('btn-poly').classList.toggle('active', theme === 'polymer');
+        renderer.render(scene, camera);
+      };
+
+      document.querySelectorAll('[data-cam]').forEach((btn) => {
+        btn.addEventListener('click', () => goToPreset(btn.dataset.cam));
+      });
+      document.getElementById('btn-wood').addEventListener('click', () => window.__setTheme('wood'));
+      document.getElementById('btn-poly').addEventListener('click', () => window.__setTheme('polymer'));
+
+      let coverOpen = false;
+      const btnCover = document.getElementById('btn-cover');
+      btnCover.addEventListener('click', () => {
+        coverOpen = !coverOpen;
+        btnCover.classList.toggle('active', coverOpen);
+        ak.setCoverOpen(coverOpen);
+      });
+
+      const explodeSlider = document.getElementById('explode-slider');
+      const explodeVal = document.getElementById('explode-val');
+      explodeSlider.addEventListener('input', () => {
+        const v = Number(explodeSlider.value);
+        explodeVal.textContent = `${v}%`;
+        ak.setExplode(v / 100);
+      });
+
+      let wireframe = false;
+      const btnWire = document.getElementById('btn-wire');
+      btnWire.addEventListener('click', () => {
+        wireframe = !wireframe;
+        btnWire.classList.toggle('active', wireframe);
+        ak.setWireframe(wireframe);
+      });
+
+      let autoSpin = false;
+      const btnSpin = document.getElementById('btn-spin');
+      btnSpin.addEventListener('click', () => {
+        autoSpin = !autoSpin;
+        btnSpin.classList.toggle('active', autoSpin);
+        controls.autoRotate = autoSpin;
+        controls.autoRotateSpeed = 1.6;
+      });
+
+      document.getElementById('btn-export').addEventListener('click', () => {
+        const exporter = new GLTFExporter();
+        exporter.parse(
+          ak.group,
+          (result) => {
+            const blob = new Blob([result], { type: 'model/gltf-binary' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'ak47_hd_threejs.glb';
+            a.click();
+            URL.revokeObjectURL(url);
+          },
+          (err) => showError('Eroare export GLB: ' + err),
+          { binary: true }
+        );
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        if (animCam) {
+          animCam.t = Math.min(1, animCam.t + dt * 2.8);
+          const e = 1 - Math.pow(1 - animCam.t, 3);
+          camera.position.lerpVectors(animCam.startPos, animCam.endPos, e);
+          controls.target.lerpVectors(animCam.startTarget, animCam.endTarget, e);
+          if (animCam.t >= 1) animCam = null;
+        }
+        controls.update();
+        renderer.render(scene, camera);
+      }
+      animate();
+    } catch (e) {
+      showError('Eroare Three.js: ' + (e && e.message ? e.message : e));
+    }
+  </script>
+</body>
+</html>

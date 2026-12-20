@@ -1,0 +1,1478 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weapon Reload Studio — 4/6 Axe, Stop-Motion &amp; Import Blender</title>
+  <style>
+    :root {
+      --bg: #0e1217;
+      --panel: rgba(16, 20, 27, 0.89);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #eef1f6;
+      --muted: #93a0b4;
+      --accent: #e59648;
+      --accent-soft: rgba(229, 150, 72, 0.22);
+      --cyan: #48d1ff;
+      --cyan-soft: rgba(72, 209, 255, 0.18);
+      --rec: #ff4455;
+      --rec-soft: rgba(255, 68, 85, 0.22);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #1d242e 0%, #0d1117 70%, #080a0e 100%);
+      color: var(--text);
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-size: 12px;
+      user-select: none;
+    }
+
+    #canvas-wrap { position: fixed; inset: 0; }
+
+    #drop-overlay {
+      display: none;
+      position: fixed;
+      inset: 12px;
+      border: 2px dashed var(--accent);
+      background: rgba(14, 18, 24, 0.84);
+      border-radius: 16px;
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 18px;
+      font-weight: 700;
+      color: #ffd8af;
+      pointer-events: none;
+    }
+    #drop-overlay small { font-size: 12px; font-weight: 400; color: var(--muted); }
+
+    .panel {
+      position: fixed;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: 12px;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+      z-index: 10;
+    }
+
+    /* Left Panel */
+    #left-panel {
+      top: 12px;
+      left: 12px;
+      bottom: 148px;
+      width: 262px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    #left-panel h1 {
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .badge {
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(229, 150, 72, 0.45);
+    }
+
+    .sec-label {
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    select {
+      width: 100%;
+      background: #1a2029;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 11.5px;
+      outline: none;
+      cursor: pointer;
+    }
+    select:focus { border-color: var(--accent); }
+
+    #weapon-meta {
+      font-size: 10px;
+      color: var(--muted);
+      font-family: "Consolas", monospace;
+      line-height: 1.35;
+    }
+
+    #parts-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding-right: 2px;
+    }
+
+    .part-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      padding: 5.5px 8px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.035);
+      cursor: pointer;
+      font-size: 11px;
+    }
+    .part-item:hover { background: rgba(255, 255, 255, 0.09); }
+    .part-item.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #ffd8af;
+      font-weight: 600;
+    }
+    .part-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .part-role {
+      font-size: 9px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(72, 209, 255, 0.14);
+      color: #8ee3ff;
+      font-family: "Consolas", monospace;
+    }
+    .part-keys {
+      font-size: 9.5px;
+      font-family: "Consolas", monospace;
+      color: var(--muted);
+      background: rgba(0, 0, 0, 0.35);
+      padding: 1px 5px;
+      border-radius: 999px;
+    }
+
+    /* Right Panel */
+    #right-panel {
+      top: 12px;
+      right: 12px;
+      bottom: 148px;
+      width: 284px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+    }
+
+    .axis-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .axis-row { display: flex; flex-direction: column; gap: 1px; }
+    .axis-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10.5px;
+    }
+    .axis-name { font-weight: 700; display: flex; align-items: center; gap: 5px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+    .dot-x { background: #ff5b60; }
+    .dot-y { background: #4cd964; }
+    .dot-z { background: #4da6ff; }
+    .dot-r { background: #f5b642; }
+    .dot-p { background: #b58cff; }
+    .dot-w { background: #5eead4; }
+    .axis-val { font-family: "Consolas", monospace; color: var(--accent); }
+
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .sl-x { accent-color: #ff5b60; }
+    .sl-y { accent-color: #4cd964; }
+    .sl-z { accent-color: #4da6ff; }
+    .sl-rx { accent-color: #f5b642; }
+    .sl-ry { accent-color: #5eead4; }
+    .sl-rz { accent-color: #b58cff; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
+
+    button {
+      appearance: none;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5.5px 7px;
+      font-size: 10.8px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.14s, border-color 0.14s;
+    }
+    button:hover { background: rgba(255, 255, 255, 0.13); border-color: rgba(255, 255, 255, 0.25); }
+    button.active { background: var(--accent-soft); border-color: var(--accent); color: #ffd8af; }
+    button.cyan-active { background: var(--cyan-soft); border-color: var(--cyan); color: #b8f0ff; }
+    button.full { width: 100%; }
+    button.primary {
+      background: linear-gradient(135deg, #c9732e, #e59648);
+      border-color: #f4b678;
+      color: #16100a;
+      font-weight: 700;
+    }
+    button.rec-btn.recording {
+      background: var(--rec-soft);
+      border-color: var(--rec);
+      color: #ff9ea8;
+      animation: pulse 1.0s infinite;
+    }
+    button.vid-btn.recording {
+      background: var(--rec);
+      border-color: #ff8e99;
+      color: #fff;
+      font-weight: 700;
+      animation: pulse 1.0s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { filter: brightness(1.0); }
+      50% { filter: brightness(1.28); }
+    }
+
+    /* Bottom Timeline */
+    #timeline-panel {
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      height: 126px;
+      padding: 9px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .tl-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .tl-group { display: flex; align-items: center; gap: 4px; }
+    .time-readout {
+      font-family: "Consolas", monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent);
+      min-width: 128px;
+      text-align: center;
+      background: rgba(0, 0, 0, 0.36);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 4px 7px;
+    }
+
+    #track-wrap {
+      position: relative;
+      flex: 1;
+      background: rgba(6, 9, 13, 0.68);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    #ruler {
+      position: relative;
+      height: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      margin-bottom: 5px;
+      font-family: "Consolas", monospace;
+      font-size: 9.5px;
+      color: var(--muted);
+    }
+
+    #keyframes-bar { position: relative; height: 24px; }
+
+    .kf-mark {
+      position: absolute;
+      top: 6px;
+      width: 11px;
+      height: 11px;
+      background: var(--accent);
+      border: 1px solid #fff2dc;
+      transform: translateX(-50%) rotate(45deg);
+      cursor: pointer;
+    }
+    /* Stepped (stop-motion) keyframes render as crisp square holds */
+    .kf-mark.step {
+      border-radius: 2px;
+      transform: translateX(-50%);
+      background: #48d1ff;
+      border-color: #d6f6ff;
+    }
+    .kf-mark.linear {
+      border-radius: 50%;
+      transform: translateX(-50%);
+      background: #38c976;
+      border-color: #d6ffe6;
+    }
+    .kf-mark.other { opacity: 0.35; }
+
+    #playhead {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--rec);
+      box-shadow: 0 0 8px rgba(255, 68, 85, 0.9);
+      pointer-events: none;
+    }
+
+    #loading {
+      display: none;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(14, 18, 24, 0.94);
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      padding: 12px 22px;
+      font-size: 13px;
+      z-index: 99;
+    }
+
+    #status-toast {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(16, 20, 27, 0.94);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 11.5px;
+      color: #dfe6f0;
+      z-index: 30;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.22s;
+      max-width: 520px;
+      text-align: center;
+    }
+    #status-toast.show { opacity: 1; }
+
+    input[type="file"] { display: none; }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+  <div id="drop-overlay">
+    <span>Trage aici modelul 3D</span>
+    <small>.glb / .gltf • .obj (+ .mtl) • .fbx (pentru .blend rulează blend_to_glb_studio.py)</small>
+  </div>
+  <div id="loading">Se încarcă arma...</div>
+  <div id="status-toast"></div>
+  <input type="file" id="import-json-file" accept=".json" />
+  <input type="file" id="import-model-file" accept=".glb,.gltf,.obj,.mtl,.fbx,.bin,.png,.jpg,.jpeg,.webp" multiple />
+
+  <!-- LEFT PANEL -->
+  <div id="left-panel" class="panel">
+    <h1>Reload Studio <span class="badge" id="dof-badge">4 AXE</span></h1>
+
+    <div>
+      <div class="sec-label">Armă (27 + Multi-Part)</div>
+      <select id="weapon-select"></select>
+      <div id="weapon-meta" style="margin-top:4px;">—</div>
+    </div>
+
+    <button id="btn-import-model" class="full">Importă Blender (.glb/.obj/.fbx)</button>
+
+    <div class="sec-label" style="margin-top:1px;">Piese &amp; roluri auto-mapate</div>
+    <div id="parts-list"></div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div id="right-panel" class="panel">
+    <div>
+      <div class="sec-label">Piesă activă</div>
+      <div id="active-part-label" style="font-size:12.5px; font-weight:700; color:#ffd8af;">Întreaga Armă</div>
+    </div>
+
+    <!-- 4-Axis vs 6-Axis Selector -->
+    <div>
+      <div class="sec-label">Mod Axe (Control)</div>
+      <div class="grid-2">
+        <button data-dof="4" class="active">4-Axe (Constrâns)</button>
+        <button data-dof="6">6-Axe (6DoF)</button>
+      </div>
+    </div>
+
+    <div class="axis-box">
+      <div class="axis-row">
+        <div class="axis-head"><span class="axis-name"><span class="dot dot-x"></span>X (Față / Spate)</span><span class="axis-val" id="val-x">0 mm</span></div>
+        <input id="sl-x" class="sl-x" type="range" min="-350" max="350" step="1" value="0" />
+      </div>
+      <div class="axis-row">
+        <div class="axis-head"><span class="axis-name"><span class="dot dot-y"></span>Y (Sus / Jos)</span><span class="axis-val" id="val-y">0 mm</span></div>
+        <input id="sl-y" class="sl-y" type="range" min="-350" max="350" step="1" value="0" />
+      </div>
+      <div class="axis-row">
+        <div class="axis-head"><span class="axis-name"><span class="dot dot-z"></span>Z (Stânga / Dreapta)</span><span class="axis-val" id="val-z">0 mm</span></div>
+        <input id="sl-z" class="sl-z" type="range" min="-350" max="350" step="1" value="0" />
+      </div>
+
+      <!-- 4-Axis single rotation selector -->
+      <div id="rot-4-box" class="axis-row">
+        <div class="axis-head"><span class="axis-name"><span class="dot dot-r"></span>Rotație (Axă activă)</span><span class="axis-val" id="val-r4">0°</span></div>
+        <input id="sl-r4" class="sl-rx" type="range" min="-180" max="180" step="1" value="0" />
+        <div class="grid-3" style="margin-top:3px;">
+          <button data-rotaxis="rz" class="active">Pitch (Z)</button>
+          <button data-rotaxis="ry">Yaw (Y)</button>
+          <button data-rotaxis="rx">Roll (X)</button>
+        </div>
+      </div>
+
+      <!-- 6-Axis simultaneous rotation sliders (Quaternion slerp!) -->
+      <div id="rot-6-box" style="display:none; flex-direction:column; gap:6px;">
+        <div class="axis-row">
+          <div class="axis-head"><span class="axis-name"><span class="dot dot-p"></span>Pitch (Z)</span><span class="axis-val" id="val-rz">0°</span></div>
+          <input id="sl-rz" class="sl-rz" type="range" min="-180" max="180" step="1" value="0" />
+        </div>
+        <div class="axis-row">
+          <div class="axis-head"><span class="axis-name"><span class="dot dot-w"></span>Yaw (Y)</span><span class="axis-val" id="val-ry">0°</span></div>
+          <input id="sl-ry" class="sl-ry" type="range" min="-180" max="180" step="1" value="0" />
+        </div>
+        <div class="axis-row">
+          <div class="axis-head"><span class="axis-name"><span class="dot dot-r"></span>Roll (X)</span><span class="axis-val" id="val-rx">0°</span></div>
+          <input id="sl-rx" class="sl-rx" type="range" min="-180" max="180" step="1" value="0" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Stop-Motion / Interpolation Mode -->
+    <div>
+      <div class="sec-label">Interpolare &amp; Stop-Motion (Quat Slerp)</div>
+      <div class="grid-3">
+        <button data-interp="step" class="cyan-active">Stepped</button>
+        <button data-interp="linear">Linear</button>
+        <button data-interp="ease">Ease</button>
+      </div>
+      <button id="btn-onion" class="full" style="margin-top:5px;">Onion Skin (-1 / +1)</button>
+    </div>
+
+    <!-- 3D Gizmo -->
+    <div>
+      <div class="sec-label">Gizmo 3D (Mouse)</div>
+      <div class="grid-3">
+        <button data-gizmo="translate" class="active">Mută (W)</button>
+        <button data-gizmo="rotate">Rotire (E)</button>
+        <button data-gizmo="off">Ascunde (Q)</button>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <button id="btn-reset-part">Reset Piesă</button>
+      <button id="btn-reset-all">Reset Armă</button>
+    </div>
+
+    <div>
+      <div class="sec-label">Pattern &amp; Export</div>
+      <div class="grid-2">
+        <button id="btn-demo" class="primary">Reload Demo</button>
+        <button id="btn-clear-tl">Golește TL</button>
+      </div>
+      <div class="grid-2" style="margin-top:5px;">
+        <button id="btn-export-json">Exportă JSON</button>
+        <button id="btn-import-json">Importă JSON</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM TIMELINE -->
+  <div id="timeline-panel" class="panel">
+    <div class="tl-toolbar">
+      <div class="tl-group">
+        <button id="btn-play" class="primary" style="min-width:74px;">▶ Play</button>
+        <button id="btn-stop">■ Stop</button>
+        <button id="btn-loop" class="active">Loop</button>
+        <select id="fps-select" style="width:72px; padding:4.5px;" title="FPS Stop-Motion">
+          <option value="12" selected>12 FPS</option>
+          <option value="24">24 FPS</option>
+          <option value="30">30 FPS</option>
+          <option value="60">60 FPS</option>
+        </select>
+        <select id="speed-select" style="width:62px; padding:4.5px;">
+          <option value="0.25">0.25×</option>
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+        </select>
+        <div class="time-readout" id="time-readout">F0 • 0.00 / 3.00s</div>
+        <select id="dur-select" style="width:64px; padding:4.5px;" title="Durata">
+          <option value="2">2s</option>
+          <option value="3" selected>3s</option>
+          <option value="4">4s</option>
+          <option value="6">6s</option>
+        </select>
+      </div>
+
+      <div class="tl-group">
+        <button id="btn-prev-kf" title="Pasul anterior">&lt; Key</button>
+        <button id="btn-next-kf" title="Pasul următor">Key &gt;</button>
+        <button id="btn-add-kf">+ Key (K)</button>
+        <button id="btn-cycle-kf" title="Schimbă modul pasului curent">Mod Pas</button>
+        <button id="btn-del-kf">Șterge</button>
+        <button id="btn-rec-kf" class="rec-btn">● REC</button>
+        <button id="btn-rec-vid" class="vid-btn">🎥 Video</button>
+      </div>
+    </div>
+
+    <div id="track-wrap">
+      <div id="ruler"></div>
+      <div id="keyframes-bar"></div>
+      <div id="playhead"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { TransformControls } from 'three/addons/controls/TransformControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { WEAPONS_CATALOG } from './weapons_catalog.js';
+    import {
+      importWeaponFiles,
+      detectPartRole,
+      extractInteractiveParts,
+      sampleKeyframeTrack,
+    } from './importers.js';
+    import { buildAK47 } from '../ak47_threejs/ak47.js';
+    import { buildAK105Magpul } from '../weapons_threejs/ak105_magpul.js';
+
+    const toastEl = document.getElementById('status-toast');
+    let toastTimer = null;
+    function toast(msg, ms = 2600) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms);
+    }
+
+    // ---- Studio Renderer & Lighting ----
+    const wrap = document.getElementById('canvas-wrap');
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    wrap.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#11151b');
+
+    {
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color('#1c222b');
+      const panel = (w, h, col, k, p, r) => {
+        const m = new THREE.Mesh(
+          new THREE.PlaneGeometry(w, h),
+          new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(k), side: THREE.DoubleSide })
+        );
+        m.position.set(...p); m.rotation.set(...r); envScene.add(m);
+      };
+      panel(14, 2.2, '#fff7ec', 3.8, [0, 5.2, 2.0], [Math.PI / 2, 0, 0]);
+      panel(12, 2.0, '#b5d2ff', 3.0, [0, 4.5, -3.5], [Math.PI / 2.5, 0, 0]);
+      panel(8, 3.5, '#ffebd6', 2.2, [4.5, 1.5, 5.5], [0, -Math.PI * 0.85, 0]);
+      panel(9, 3.5, '#a8c8f8', 2.5, [-4.5, 2.0, -5.5], [0, Math.PI * 0.15, 0]);
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      scene.environment = pmrem.fromScene(envScene, 0.03).texture;
+      scene.environmentIntensity = 0.88;
+      pmrem.dispose();
+    }
+
+    const keyLight = new THREE.DirectionalLight(0xfff4e6, 2.5);
+    keyLight.position.set(1.3, 1.9, 1.5);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xa8c9ff, 1.6);
+    rimLight.position.set(-1.3, 1.1, -1.4);
+    scene.add(rimLight);
+    scene.add(new THREE.HemisphereLight(0xcdd6e4, 0x1c2026, 0.48));
+
+    const grid = new THREE.GridHelper(3.2, 32, 0x2c3644, 0x1a212b);
+    grid.position.y = -0.26;
+    scene.add(grid);
+
+    const camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerHeight, 0.01, 20);
+    camera.position.set(0.55, 0.24, 0.86);
+
+    const orbit = new OrbitControls(camera, renderer.domElement);
+    orbit.enableDamping = true;
+    orbit.dampingFactor = 0.07;
+    orbit.minDistance = 0.10;
+    orbit.maxDistance = 4.0;
+
+    const gizmo = new TransformControls(camera, renderer.domElement);
+    gizmo.setSize(0.75);
+    gizmo.setSpace('local');
+    scene.add(gizmo.getHelper());
+
+    let draggingGizmo = false;
+    gizmo.addEventListener('dragging-changed', (ev) => {
+      draggingGizmo = ev.value;
+      orbit.enabled = !ev.value;
+    });
+    gizmo.addEventListener('objectChange', () => {
+      if (!selectedPart) return;
+      syncSlidersFromPart(selectedPart);
+      if (isRecKeyframes) captureKeyframe(selectedPart, quantizeTime(currentTime));
+    });
+
+    // ---- State ----
+    const gltfLoader = new GLTFLoader();
+    const texLoader = new THREE.TextureLoader();
+
+    const weaponRootHolder = new THREE.Group();
+    scene.add(weaponRootHolder);
+
+    const onionGroup = new THREE.Group();
+    onionGroup.name = '__OnionSkin';
+    scene.add(onionGroup);
+
+    let activeWeaponId = '';
+    let weaponRig = null;
+    let parts = [];              // [{ name, role, obj, basePos, baseRot, scaleFactor, isRoot }]
+    let selectedPart = null;
+
+    let dofMode = 4;             // 4 | 6
+    let rotAxis4 = 'rz';         // 'rx' | 'ry' | 'rz'
+    let interpMode = 'step';     // 'step' (default stop-motion!) | 'linear' | 'ease'
+    let onionOn = false;
+    let gizmoMode = 'translate';
+
+    // tracks: { [partName]: Array<{ t, x, y, z, rx, ry, rz, interp }> }
+    let tracks = {};
+    let duration = 3.0;
+    let fps = 12;                // crisp stop-motion default!
+    let currentTime = 0.0;
+    let isPlaying = false;
+    let isLooping = true;
+    let isRecKeyframes = false;
+    let speed = 1.0;
+
+    const ghostMatPrev = new THREE.MeshBasicMaterial({
+      color: 0x38d0ff, transparent: true, opacity: 0.24, depthWrite: false, wireframe: false,
+    });
+    const ghostMatNext = new THREE.MeshBasicMaterial({
+      color: 0xffa638, transparent: true, opacity: 0.24, depthWrite: false, wireframe: false,
+    });
+
+    const quantizeTime = (t) => Math.round(t * fps) / fps;
+
+    // Populate dropdown
+    const selWeapon = document.getElementById('weapon-select');
+    const cats = new Map();
+    for (const w of WEAPONS_CATALOG) {
+      if (!cats.has(w.category)) cats.set(w.category, []);
+      cats.get(w.category).push(w);
+    }
+    for (const [cat, list] of cats.entries()) {
+      const og = document.createElement('optgroup');
+      og.label = cat;
+      for (const w of list) {
+        const opt = document.createElement('option');
+        opt.value = w.id;
+        opt.textContent = w.name;
+        og.appendChild(opt);
+      }
+      selWeapon.appendChild(og);
+    }
+
+    // ---- Offsets & Sliders ----
+    function getPartOffsets(p) {
+      const sf = p.scaleFactor || 1.0;
+      return {
+        x: Math.round((p.obj.position.x - p.basePos.x) * sf * 1000),
+        y: Math.round((p.obj.position.y - p.basePos.y) * sf * 1000),
+        z: Math.round((p.obj.position.z - p.basePos.z) * sf * 1000),
+        rx: Math.round(THREE.MathUtils.radToDeg(p.obj.rotation.x - p.baseRot.x)),
+        ry: Math.round(THREE.MathUtils.radToDeg(p.obj.rotation.y - p.baseRot.y)),
+        rz: Math.round(THREE.MathUtils.radToDeg(p.obj.rotation.z - p.baseRot.z)),
+      };
+    }
+
+    function applyPartOffsets(p, off) {
+      const invSf = 1.0 / (p.scaleFactor || 1.0);
+      p.obj.position.set(
+        p.basePos.x + off.x * 0.001 * invSf,
+        p.basePos.y + off.y * 0.001 * invSf,
+        p.basePos.z + off.z * 0.001 * invSf
+      );
+      p.obj.rotation.set(
+        p.baseRot.x + THREE.MathUtils.degToRad(off.rx || 0),
+        p.baseRot.y + THREE.MathUtils.degToRad(off.ry || 0),
+        p.baseRot.z + THREE.MathUtils.degToRad(off.rz || 0)
+      );
+    }
+
+    function syncSlidersFromPart(p) {
+      if (!p) return;
+      const off = getPartOffsets(p);
+      const clamp = (v, lo, hi) => String(Math.max(lo, Math.min(hi, v)));
+      document.getElementById('sl-x').value = clamp(off.x, -350, 350);
+      document.getElementById('sl-y').value = clamp(off.y, -350, 350);
+      document.getElementById('sl-z').value = clamp(off.z, -350, 350);
+      document.getElementById('val-x').textContent = `${off.x} mm`;
+      document.getElementById('val-y').textContent = `${off.y} mm`;
+      document.getElementById('val-z').textContent = `${off.z} mm`;
+
+      document.getElementById('sl-r4').value = clamp(off[rotAxis4], -180, 180);
+      document.getElementById('val-r4').textContent = `${off[rotAxis4]}°`;
+
+      document.getElementById('sl-rx').value = clamp(off.rx, -180, 180);
+      document.getElementById('sl-ry').value = clamp(off.ry, -180, 180);
+      document.getElementById('sl-rz').value = clamp(off.rz, -180, 180);
+      document.getElementById('val-rx').textContent = `${off.rx}°`;
+      document.getElementById('val-ry').textContent = `${off.ry}°`;
+      document.getElementById('val-rz').textContent = `${off.rz}°`;
+    }
+
+    // ---- Highlight ----
+    const savedEmissives = new Map();
+    function clearHighlight() {
+      for (const [mat, hex] of savedEmissives.entries()) {
+        if (mat.emissive) mat.emissive.setHex(hex);
+      }
+      savedEmissives.clear();
+    }
+    function highlightPart(p) {
+      clearHighlight();
+      if (!p || p.isRoot) return;
+      p.obj.traverse((o) => {
+        if (o.isMesh && o.material && o.material.emissive && !o.material.transparent) {
+          if (!o.userData.__uniqueMat) {
+            o.material = o.material.clone();
+            o.userData.__uniqueMat = true;
+          }
+          savedEmissives.set(o.material, o.material.emissive.getHex());
+          o.material.emissive.setHex(0x281808);
+        }
+      });
+    }
+
+    // ---- Onion Skinning (-1 / +1 Ghost Frames) ----
+    function clearOnion() {
+      while (onionGroup.children.length) onionGroup.remove(onionGroup.children[0]);
+    }
+    function updateOnionSkin() {
+      clearOnion();
+      if (!onionOn || !selectedPart) return;
+      const arr = tracks[selectedPart.name];
+      if (!arr || arr.length < 2) return;
+
+      const prevKF = [...arr].reverse().find((k) => k.t < currentTime - 0.005);
+      const nextKF = arr.find((k) => k.t > currentTime + 0.005);
+
+      const spawnGhost = (kf, mat) => {
+        if (!kf) return;
+        const clone = selectedPart.obj.clone(true);
+        // Copy exact parent world transform at the ghost pose
+        const parent = selectedPart.obj.parent;
+        if (!parent) return;
+        parent.updateMatrixWorld(true);
+        const invSf = 1.0 / (selectedPart.scaleFactor || 1.0);
+        clone.position.set(
+          selectedPart.basePos.x + kf.x * 0.001 * invSf,
+          selectedPart.basePos.y + kf.y * 0.001 * invSf,
+          selectedPart.basePos.z + kf.z * 0.001 * invSf
+        );
+        clone.rotation.set(
+          selectedPart.baseRot.x + THREE.MathUtils.degToRad(kf.rx || 0),
+          selectedPart.baseRot.y + THREE.MathUtils.degToRad(kf.ry || 0),
+          selectedPart.baseRot.z + THREE.MathUtils.degToRad(kf.rz || 0)
+        );
+        clone.traverse((o) => {
+          if (o.isMesh) { o.material = mat; o.castShadow = false; o.receiveShadow = false; }
+        });
+        const holder = new THREE.Group();
+        holder.applyMatrix4(parent.matrixWorld);
+        holder.add(clone);
+        onionGroup.add(holder);
+      };
+
+      spawnGhost(prevKF, ghostMatPrev);
+      spawnGhost(nextKF, ghostMatNext);
+    }
+
+    function selectPart(part) {
+      selectedPart = part;
+      document.getElementById('active-part-label').textContent =
+        part ? `${part.name}${part.role && !part.isRoot ? ` [${part.role}]` : ''}` : '—';
+      highlightPart(part);
+      if (part && gizmoMode !== 'off') {
+        gizmo.attach(part.obj);
+        gizmo.setMode(gizmoMode);
+      } else {
+        gizmo.detach();
+      }
+      syncSlidersFromPart(part);
+      renderPartsList();
+      renderTimeline();
+      updateOnionSkin();
+    }
+
+    function renderPartsList() {
+      const box = document.getElementById('parts-list');
+      box.innerHTML = '';
+      for (const p of parts) {
+        const div = document.createElement('div');
+        div.className = 'part-item' + (selectedPart === p ? ' active' : '');
+        const kfCount = (tracks[p.name] || []).length;
+        const roleTag = !p.isRoot && p.role ? `<span class="part-role">${p.role}</span>` : '';
+        div.innerHTML = `<span class="part-name">${p.name}</span>${roleTag}<span class="part-keys">${kfCount ? kfCount + 'k' : '—'}</span>`;
+        div.onclick = () => selectPart(p);
+        box.appendChild(div);
+      }
+    }
+
+    // ---- Keyframe Engine ----
+    function captureKeyframe(p, t, forceInterp = null) {
+      if (!p) return;
+      const rt = Math.round(quantizeTime(t) * 1000) / 1000;
+      const off = getPartOffsets(p);
+      if (!tracks[p.name]) tracks[p.name] = [];
+      const arr = tracks[p.name];
+      const existing = arr.find((k) => Math.abs(k.t - rt) < 0.025);
+      if (existing) {
+        Object.assign(existing, { t: rt, ...off, interp: forceInterp || existing.interp || interpMode });
+      } else {
+        arr.push({ t: rt, ...off, interp: forceInterp || interpMode });
+      }
+      arr.sort((a, b) => a.t - b.t);
+      renderPartsList();
+      renderTimeline();
+      updateOnionSkin();
+    }
+
+    function applyAnimationAt(t) {
+      const evalT = interpMode === 'step' ? Math.floor(t * fps + 1e-6) / fps : t;
+      for (const p of parts) {
+        const sampled = sampleKeyframeTrack(tracks[p.name], evalT, interpMode);
+        if (sampled) applyPartOffsets(p, sampled);
+      }
+      if (selectedPart && !draggingGizmo) syncSlidersFromPart(selectedPart);
+      const fIdx = Math.round(evalT * fps);
+      document.getElementById('time-readout').textContent = `F${fIdx} • ${evalT.toFixed(2)} / ${duration.toFixed(2)}s`;
+      document.getElementById('playhead').style.left = `${(Math.min(duration, t) / duration) * 100}%`;
+      updateOnionSkin();
+    }
+
+    function renderTimeline() {
+      const ruler = document.getElementById('ruler');
+      ruler.innerHTML = '';
+      const steps = 6;
+      for (let i = 0; i <= steps; i++) {
+        const frac = i / steps;
+        const lbl = document.createElement('span');
+        lbl.style.position = 'absolute';
+        lbl.style.left = `${frac * 100}%`;
+        lbl.style.transform = i === 0 ? 'none' : i === steps ? 'translateX(-100%)' : 'translateX(-50%)';
+        lbl.textContent = `${(frac * duration).toFixed(1)}s`;
+        ruler.appendChild(lbl);
+      }
+      const bar = document.getElementById('keyframes-bar');
+      bar.innerHTML = '';
+      for (const [pname, arr] of Object.entries(tracks)) {
+        const isSel = selectedPart && selectedPart.name === pname;
+        for (const kf of arr) {
+          const d = document.createElement('div');
+          const md = kf.interp || interpMode;
+          d.className = `kf-mark ${md}${isSel ? '' : ' other'}`;
+          d.style.left = `${(Math.min(duration, kf.t) / duration) * 100}%`;
+          d.title = `${pname} @ ${kf.t.toFixed(2)}s [${md}]`;
+          d.onclick = (ev) => {
+            ev.stopPropagation();
+            const found = parts.find((p) => p.name === pname);
+            if (found) selectPart(found);
+            currentTime = kf.t;
+            applyAnimationAt(currentTime);
+          };
+          bar.appendChild(d);
+        }
+      }
+    }
+
+    // ---- Load Weapon (Catalog or Imported Blender File) ----
+    function clearSceneWeapon() {
+      isPlaying = false;
+      document.getElementById('btn-play').textContent = '▶ Play';
+      gizmo.detach();
+      clearHighlight();
+      clearOnion();
+      while (weaponRootHolder.children.length) weaponRootHolder.remove(weaponRootHolder.children[0]);
+      parts = [];
+      tracks = {};
+      currentTime = 0;
+    }
+
+    function finalizeLoadedWeapon(label, metaText, lengthHint) {
+      const dist = Math.max(0.42, (lengthHint || 0.85) * 1.15);
+      camera.position.set(dist * 0.45, dist * 0.22, dist * 0.92);
+      orbit.target.set(0, 0, 0);
+      orbit.update();
+
+      document.getElementById('weapon-meta').textContent = metaText;
+      const magPart = parts.find((p) => p.role === 'Magazine');
+      selectPart(magPart || parts[0]);
+      applyAnimationAt(0);
+      toast(`Încărcat: ${label}`);
+    }
+
+    async function loadWeapon(id) {
+      const meta = WEAPONS_CATALOG.find((w) => w.id === id);
+      if (!meta) return;
+      activeWeaponId = id;
+      document.getElementById('loading').style.display = 'block';
+      clearSceneWeapon();
+
+      weaponRig = new THREE.Group();
+      weaponRig.name = 'Întreaga Armă';
+      weaponRootHolder.add(weaponRig);
+
+      const addPart = (name, obj, scaleFactor, isRoot, rootBox) => {
+        const role = isRoot ? 'Root' : detectPartRole(name, obj, rootBox);
+        parts.push({ name, role, obj, basePos: obj.position.clone(), baseRot: obj.rotation.clone(), scaleFactor, isRoot });
+      };
+
+      try {
+        if (meta.type === 'js_ak105') {
+          const tex = await texLoader.loadAsync('../weapons_threejs/refs/ak105_magpul.jpg');
+          tex.colorSpace = THREE.SRGBColorSpace;
+          const ak105 = buildAK105Magpul(tex);
+          const b = new THREE.Box3().setFromObject(ak105.group);
+          const ctr = new THREE.Vector3(); b.getCenter(ctr);
+          ak105.group.position.sub(ctr);
+          weaponRig.add(ak105.group);
+          weaponRig.updateMatrixWorld(true);
+          const rb = new THREE.Box3().setFromObject(weaponRig);
+          addPart('Întreaga Armă', weaponRig, 1.0, true, rb);
+          for (const ch of ak105.group.children) if (ch.name) addPart(ch.name, ch, 1.0, false, rb);
+        } else if (meta.type === 'js_ak47') {
+          const ak47 = buildAK47();
+          weaponRig.add(ak47.group);
+          weaponRig.updateMatrixWorld(true);
+          const rb = new THREE.Box3().setFromObject(weaponRig);
+          addPart('Întreaga Armă', weaponRig, 1.0, true, rb);
+          for (const ch of ak47.group.children) if (ch.name) addPart(ch.name, ch, 0.001, false, rb);
+        } else if (meta.type === 'glb_multi') {
+          const loaded = await Promise.all(
+            meta.urls.map(async (item) => {
+              const g = await gltfLoader.loadAsync(item.url);
+              g.scene.name = item.name;
+              return { name: item.name, obj: g.scene };
+            })
+          );
+          const tmp = new THREE.Group();
+          for (const it of loaded) tmp.add(it.obj);
+          tmp.rotation.x = -Math.PI / 2;
+          tmp.updateMatrixWorld(true);
+          const b = new THREE.Box3().setFromObject(tmp);
+          const ctr = new THREE.Vector3(); b.getCenter(ctr);
+          tmp.position.sub(ctr);
+          weaponRig.add(tmp);
+          weaponRig.updateMatrixWorld(true);
+          const rb = new THREE.Box3().setFromObject(weaponRig);
+          addPart('Întreaga Armă', weaponRig, 1.0, true, rb);
+          for (const it of loaded) addPart(it.name, it.obj, 1.0, false, rb);
+        } else {
+          const g = await gltfLoader.loadAsync(meta.url);
+          const root = g.scene;
+          const b = new THREE.Box3().setFromObject(root);
+          const ctr = new THREE.Vector3(); b.getCenter(ctr);
+          root.position.sub(ctr);
+          root.traverse((o) => {
+            if (o.isMesh) {
+              o.castShadow = true; o.receiveShadow = true;
+              if (o.material && typeof o.material.roughness === 'number') {
+                o.material.roughness = Math.min(0.65, o.material.roughness);
+              }
+            }
+          });
+          weaponRig.add(root);
+          weaponRig.updateMatrixWorld(true);
+          const rb = new THREE.Box3().setFromObject(weaponRig);
+          addPart('Întreaga Armă', weaponRig, 1.0, true, rb);
+          const extracted = extractInteractiveParts(root);
+          if (extracted.length > 1) {
+            for (const it of extracted) addPart(it.name, it.obj, 1.0, false, rb);
+          }
+        }
+
+        const multi = parts.length > 1 ? `${parts.length - 1} piese auto-mapate` : '1 mesh';
+        finalizeLoadedWeapon(meta.name, `${meta.lengthM.toFixed(3)} m • ${multi}`, meta.lengthM);
+      } catch (err) {
+        console.error(err);
+        toast(`Eroare încărcare: ${err.message || err}`, 4200);
+      } finally {
+        document.getElementById('loading').style.display = 'none';
+      }
+    }
+
+    async function handleImportedFiles(fileList) {
+      document.getElementById('loading').style.display = 'block';
+      try {
+        const res = await importWeaponFiles(fileList);
+        clearSceneWeapon();
+        activeWeaponId = res.sourceName.replace(/\.[^.]+$/, '');
+
+        weaponRig = new THREE.Group();
+        weaponRig.name = 'Întreaga Armă';
+        weaponRootHolder.add(weaponRig);
+
+        // Apply unit normalization + auto-center!
+        res.root.scale.multiplyScalar(res.scaleApplied);
+        res.root.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(res.root);
+        const ctr = new THREE.Vector3(); box.getCenter(ctr);
+        res.root.position.sub(ctr);
+        weaponRig.add(res.root);
+        weaponRig.updateMatrixWorld(true);
+        const rootBox = new THREE.Box3().setFromObject(weaponRig);
+
+        const addPart = (name, obj, isRoot) => {
+          const role = isRoot ? 'Root' : detectPartRole(name, obj, rootBox);
+          parts.push({
+            name,
+            role,
+            obj,
+            basePos: obj.position.clone(),
+            baseRot: obj.rotation.clone(),
+            scaleFactor: res.scaleApplied,
+            isRoot,
+          });
+        };
+        addPart('Întreaga Armă', weaponRig, true);
+        const extracted = extractInteractiveParts(res.root);
+        if (extracted.length > 1) {
+          for (const it of extracted) addPart(it.name, it.obj, false);
+        }
+
+        const lenM = Math.max(res.sizeM.x, res.sizeM.y, res.sizeM.z);
+        finalizeLoadedWeapon(
+          `${res.sourceName} (${res.format})`,
+          `${res.format} • ${res.scaleLabel} • ${Math.max(1, parts.length - 1)} piese`,
+          lenM
+        );
+      } catch (err) {
+        toast(err.message || String(err), 5500);
+      } finally {
+        document.getElementById('loading').style.display = 'none';
+      }
+    }
+
+    // ---- Role-Aware Tactical Reload Demo (works on ANY imported weapon!) ----
+    function loadDemoReload() {
+      tracks = {};
+      duration = 3.0;
+      document.getElementById('dur-select').value = '3';
+      const z = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, interp: interpMode };
+
+      const rootP = parts.find((p) => p.isRoot);
+      const magP = parts.find((p) => p.role === 'Magazine');
+      const boltP = parts.find((p) => p.role === 'BoltCarrier');
+
+      if (rootP) {
+        tracks[rootP.name] = [
+          { t: 0.0, ...z },
+          { t: 0.35, x: 0, y: -18, z: 12, rx: -18, ry: -10, rz: 14, interp: interpMode },
+          { t: 1.00, x: -10, y: -26, z: 15, rx: -22, ry: -12, rz: 18, interp: interpMode },
+          { t: 1.65, x: 0, y: -12, z: 10, rx: -14, ry: -6, rz: 10, interp: interpMode },
+          { t: 2.15, x: 14, y: 8, z: 0, rx: 12, ry: 4, rz: -6, interp: interpMode },
+          { t: 2.45, x: -18, y: 4, z: 0, rx: 6, ry: 0, rz: 4, interp: interpMode },
+          { t: 3.0, ...z },
+        ];
+      }
+      if (magP) {
+        tracks[magP.name] = [
+          { t: 0.0, ...z },
+          { t: 0.33, ...z },
+          { t: 0.75, x: 35, y: -195, z: 0, rx: 0, ry: 0, rz: -28, interp: interpMode },
+          { t: 1.08, x: 55, y: -290, z: 0, rx: 0, ry: 0, rz: -38, interp: interpMode },
+          { t: 1.42, x: 25, y: -140, z: 0, rx: 0, ry: 0, rz: -18, interp: interpMode },
+          { t: 1.67, ...z },
+          { t: 3.0, ...z },
+        ];
+      }
+      if (boltP) {
+        tracks[boltP.name] = [
+          { t: 0.0, ...z },
+          { t: 1.92, ...z },
+          { t: 2.25, x: -82, y: 0, z: 0, rx: 0, ry: 0, rz: 0, interp: interpMode },
+          { t: 2.50, ...z },
+          { t: 3.0, ...z },
+        ];
+      }
+
+      currentTime = 0;
+      isPlaying = true;
+      document.getElementById('btn-play').textContent = '⏸ Pauză';
+      renderPartsList(); renderTimeline(); applyAnimationAt(0);
+      toast(`Reload Demo [${interpMode.toUpperCase()} @ ${fps} FPS]`);
+    }
+
+    // ---- UI Wiring ----
+    selWeapon.addEventListener('change', () => loadWeapon(selWeapon.value));
+
+    document.getElementById('btn-import-model').addEventListener('click', () => {
+      document.getElementById('import-model-file').click();
+    });
+    document.getElementById('import-model-file').addEventListener('change', (ev) => {
+      if (ev.target.files.length) handleImportedFiles(ev.target.files);
+      ev.target.value = '';
+    });
+
+    // Drag & Drop anywhere in viewport
+    const dropOverlay = document.getElementById('drop-overlay');
+    let dragCounter = 0;
+    window.addEventListener('dragenter', (ev) => {
+      ev.preventDefault(); dragCounter++; dropOverlay.style.display = 'flex';
+    });
+    window.addEventListener('dragleave', (ev) => {
+      ev.preventDefault(); dragCounter = Math.max(0, dragCounter - 1);
+      if (!dragCounter) dropOverlay.style.display = 'none';
+    });
+    window.addEventListener('dragover', (ev) => ev.preventDefault());
+    window.addEventListener('drop', (ev) => {
+      ev.preventDefault(); dragCounter = 0; dropOverlay.style.display = 'none';
+      if (ev.dataTransfer && ev.dataTransfer.files.length) {
+        handleImportedFiles(ev.dataTransfer.files);
+      }
+    });
+
+    // 4-Axe vs 6-Axe toggle
+    document.querySelectorAll('[data-dof]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        dofMode = Number(btn.dataset.dof);
+        document.querySelectorAll('[data-dof]').forEach((b) => b.classList.toggle('active', b === btn));
+        document.getElementById('dof-badge').textContent = dofMode === 6 ? '6DoF' : '4 AXE';
+        document.getElementById('rot-4-box').style.display = dofMode === 4 ? 'flex' : 'none';
+        document.getElementById('rot-6-box').style.display = dofMode === 6 ? 'flex' : 'none';
+        syncSlidersFromPart(selectedPart);
+      });
+    });
+
+    // Sliders
+    const applyFromSliders = () => {
+      if (!selectedPart) return;
+      const off = getPartOffsets(selectedPart);
+      off.x = Number(document.getElementById('sl-x').value);
+      off.y = Number(document.getElementById('sl-y').value);
+      off.z = Number(document.getElementById('sl-z').value);
+      if (dofMode === 4) {
+        off[rotAxis4] = Number(document.getElementById('sl-r4').value);
+      } else {
+        off.rx = Number(document.getElementById('sl-rx').value);
+        off.ry = Number(document.getElementById('sl-ry').value);
+        off.rz = Number(document.getElementById('sl-rz').value);
+      }
+      applyPartOffsets(selectedPart, off);
+      syncSlidersFromPart(selectedPart);
+      if (isRecKeyframes) captureKeyframe(selectedPart, currentTime);
+    };
+    ['sl-x', 'sl-y', 'sl-z', 'sl-r4', 'sl-rx', 'sl-ry', 'sl-rz'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', applyFromSliders);
+    });
+
+    document.querySelectorAll('[data-rotaxis]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        rotAxis4 = btn.dataset.rotaxis;
+        document.querySelectorAll('[data-rotaxis]').forEach((b) => b.classList.toggle('active', b === btn));
+        syncSlidersFromPart(selectedPart);
+      });
+    });
+
+    // Interpolation mode (Stepped Stop-Motion / Linear / Ease)
+    document.querySelectorAll('[data-interp]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        interpMode = btn.dataset.interp;
+        document.querySelectorAll('[data-interp]').forEach((b) => b.classList.toggle('cyan-active', b === btn));
+        applyAnimationAt(currentTime);
+        renderTimeline();
+        toast(`Mod interpolare: ${interpMode.toUpperCase()}`);
+      });
+    });
+
+    document.getElementById('btn-onion').addEventListener('click', (e) => {
+      onionOn = !onionOn;
+      e.currentTarget.classList.toggle('cyan-active', onionOn);
+      updateOnionSkin();
+    });
+
+    function setGizmoMode(mode) {
+      gizmoMode = mode;
+      document.querySelectorAll('[data-gizmo]').forEach((b) => b.classList.toggle('active', b.dataset.gizmo === mode));
+      if (mode === 'off' || !selectedPart) gizmo.detach();
+      else { gizmo.attach(selectedPart.obj); gizmo.setMode(mode); }
+    }
+    document.querySelectorAll('[data-gizmo]').forEach((btn) => {
+      btn.addEventListener('click', () => setGizmoMode(btn.dataset.gizmo));
+    });
+
+    // Raycast click-to-select
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downXY = null;
+    renderer.domElement.addEventListener('pointerdown', (ev) => { downXY = [ev.clientX, ev.clientY]; });
+    renderer.domElement.addEventListener('pointerup', (ev) => {
+      if (draggingGizmo || !downXY) return;
+      if (Math.hypot(ev.clientX - downXY[0], ev.clientY - downXY[1]) > 5) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(weaponRig ? weaponRig.children : [], true);
+      if (hits.length) {
+        let obj = hits[0].object;
+        while (obj) {
+          const found = parts.find((p) => !p.isRoot && p.obj === obj);
+          if (found) { selectPart(found); return; }
+          obj = obj.parent;
+        }
+      }
+    });
+
+    // Timeline buttons
+    document.getElementById('btn-reset-part').addEventListener('click', () => {
+      if (!selectedPart) return;
+      applyPartOffsets(selectedPart, { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0 });
+      syncSlidersFromPart(selectedPart);
+    });
+    document.getElementById('btn-reset-all').addEventListener('click', () => {
+      for (const p of parts) applyPartOffsets(p, { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0 });
+      syncSlidersFromPart(selectedPart);
+    });
+    document.getElementById('btn-demo').addEventListener('click', loadDemoReload);
+    document.getElementById('btn-clear-tl').addEventListener('click', () => {
+      tracks = {}; renderPartsList(); renderTimeline(); clearOnion(); toast('Timeline golit.');
+    });
+
+    document.getElementById('btn-prev-kf').addEventListener('click', () => {
+      if (!selectedPart || !tracks[selectedPart.name]) return;
+      const prev = [...tracks[selectedPart.name]].reverse().find((k) => k.t < currentTime - 0.01);
+      if (prev) { currentTime = prev.t; applyAnimationAt(currentTime); }
+    });
+    document.getElementById('btn-next-kf').addEventListener('click', () => {
+      if (!selectedPart || !tracks[selectedPart.name]) return;
+      const next = tracks[selectedPart.name].find((k) => k.t > currentTime + 0.01);
+      if (next) { currentTime = next.t; applyAnimationAt(currentTime); }
+    });
+
+    document.getElementById('btn-add-kf').addEventListener('click', () => {
+      captureKeyframe(selectedPart, currentTime);
+      toast(`Key salvat @ ${quantizeTime(currentTime).toFixed(2)}s [${interpMode}]`);
+    });
+
+    document.getElementById('btn-cycle-kf').addEventListener('click', () => {
+      if (!selectedPart || !tracks[selectedPart.name]) return;
+      const kf = tracks[selectedPart.name].find((k) => Math.abs(k.t - currentTime) < 0.06);
+      if (!kf) { toast('Mută playhead-ul peste un keyframe.'); return; }
+      const order = ['step', 'linear', 'ease'];
+      const nxt = order[(order.indexOf(kf.interp || interpMode) + 1) % order.length];
+      kf.interp = nxt;
+      renderTimeline(); applyAnimationAt(currentTime);
+      toast(`Pas @ ${kf.t.toFixed(2)}s → ${nxt.toUpperCase()}`);
+    });
+
+    document.getElementById('btn-del-kf').addEventListener('click', () => {
+      if (!selectedPart || !tracks[selectedPart.name]) return;
+      tracks[selectedPart.name] = tracks[selectedPart.name].filter((k) => Math.abs(k.t - currentTime) > 0.06);
+      renderPartsList(); renderTimeline(); updateOnionSkin();
+    });
+
+    document.getElementById('btn-play').addEventListener('click', () => {
+      isPlaying = !isPlaying;
+      document.getElementById('btn-play').textContent = isPlaying ? '⏸ Pauză' : '▶ Play';
+    });
+    document.getElementById('btn-stop').addEventListener('click', () => {
+      isPlaying = false; isRecKeyframes = false;
+      document.getElementById('btn-play').textContent = '▶ Play';
+      document.getElementById('btn-rec-kf').classList.remove('recording');
+      currentTime = 0; applyAnimationAt(0);
+    });
+    document.getElementById('btn-loop').addEventListener('click', (e) => {
+      isLooping = !isLooping; e.currentTarget.classList.toggle('active', isLooping);
+    });
+    document.getElementById('fps-select').addEventListener('change', (e) => {
+      fps = Number(e.target.value); applyAnimationAt(currentTime); toast(`Stop-motion: ${fps} FPS`);
+    });
+    document.getElementById('speed-select').addEventListener('change', (e) => { speed = Number(e.target.value); });
+    document.getElementById('dur-select').addEventListener('change', (e) => {
+      duration = Number(e.target.value); currentTime = Math.min(currentTime, duration);
+      renderTimeline(); applyAnimationAt(currentTime);
+    });
+
+    // Live Record Keyframes
+    const btnRecKf = document.getElementById('btn-rec-kf');
+    btnRecKf.addEventListener('click', () => {
+      isRecKeyframes = !isRecKeyframes;
+      btnRecKf.classList.toggle('recording', isRecKeyframes);
+      if (isRecKeyframes) {
+        isPlaying = true;
+        document.getElementById('btn-play').textContent = '⏸ Pauză';
+        toast('● REC activ! Mișcă piesele pentru cadre discrete.');
+      } else toast('REC oprit.');
+    });
+
+    // Video Recorder (.webm)
+    let mediaRec = null;
+    let videoChunks = [];
+    const btnRecVid = document.getElementById('btn-rec-vid');
+    btnRecVid.addEventListener('click', () => {
+      if (mediaRec && mediaRec.state === 'recording') { mediaRec.stop(); return; }
+      try {
+        const stream = renderer.domElement.captureStream(fps >= 30 ? fps : 30);
+        const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+        videoChunks = [];
+        mediaRec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8_000_000 });
+        mediaRec.ondataavailable = (ev) => { if (ev.data.size > 0) videoChunks.push(ev.data); };
+        mediaRec.onstop = () => {
+          const url = URL.createObjectURL(new Blob(videoChunks, { type: mime }));
+          const a = document.createElement('a'); a.href = url; a.download = `${activeWeaponId}_reload.webm`; a.click();
+          URL.revokeObjectURL(url);
+          btnRecVid.classList.remove('recording'); btnRecVid.textContent = '🎥 Video';
+          toast('Video .webm descărcat!');
+        };
+        mediaRec.start();
+        btnRecVid.classList.add('recording'); btnRecVid.textContent = '■ Stop';
+        toast('Se înregistrează video .webm...');
+      } catch (err) { toast('Eroare MediaRecorder: ' + err.message); }
+    });
+
+    // JSON Export / Import (v2 format + backwards-compatible v1)
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      const packedTracks = {};
+      for (const [name, keys] of Object.entries(tracks)) {
+        const p = parts.find((x) => x.name === name);
+        packedTracks[name] = { role: p ? p.role : 'Part', keys };
+      }
+      const payload = { version: 2, weaponId: activeWeaponId, duration, fps, interpMode, dofMode, tracks: packedTracks };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+      const a = document.createElement('a'); a.href = url; a.download = `${activeWeaponId}_reload_v2.json`; a.click();
+      URL.revokeObjectURL(url);
+      toast('Pattern v2 exportat (.json)!');
+    });
+    document.getElementById('btn-import-json').addEventListener('click', () => {
+      document.getElementById('import-json-file').click();
+    });
+    document.getElementById('import-json-file').addEventListener('change', async (ev) => {
+      const file = ev.target.files[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (data.duration) { duration = Number(data.duration); document.getElementById('dur-select').value = String(duration); }
+        if (data.fps) { fps = Number(data.fps); document.getElementById('fps-select').value = String(fps); }
+        if (data.interpMode) {
+          interpMode = data.interpMode;
+          document.querySelectorAll('[data-interp]').forEach((b) => b.classList.toggle('cyan-active', b.dataset.interp === interpMode));
+        }
+        tracks = {};
+        for (const [name, val] of Object.entries(data.tracks || {})) {
+          tracks[name] = Array.isArray(val) ? val : (val.keys || []);
+        }
+        renderPartsList(); renderTimeline(); applyAnimationAt(0);
+        toast(`Pattern importat: ${file.name}`);
+      } catch (err) { toast('JSON invalid: ' + err.message); }
+      ev.target.value = '';
+    });
+
+    // Timeline scrubbing (quantized in stop-motion!)
+    const trackWrap = document.getElementById('track-wrap');
+    let scrubbing = false;
+    const scrubAt = (clientX) => {
+      const rect = trackWrap.getBoundingClientRect();
+      const frac = Math.max(0, Math.min(1, (clientX - rect.left - 10) / (rect.width - 20)));
+      currentTime = interpMode === 'step' ? quantizeTime(frac * duration) : frac * duration;
+      applyAnimationAt(currentTime);
+    };
+    trackWrap.addEventListener('pointerdown', (ev) => {
+      scrubbing = true; isPlaying = false; document.getElementById('btn-play').textContent = '▶ Play'; scrubAt(ev.clientX);
+    });
+    window.addEventListener('pointermove', (ev) => { if (scrubbing) scrubAt(ev.clientX); });
+    window.addEventListener('pointerup', () => { scrubbing = false; });
+
+    // Hotkeys
+    window.addEventListener('keydown', (ev) => {
+      if (ev.target.tagName === 'SELECT' || ev.target.tagName === 'INPUT') return;
+      const k = ev.key.toLowerCase();
+      if (k === 'w') setGizmoMode('translate');
+      else if (k === 'e') setGizmoMode('rotate');
+      else if (k === 'q') setGizmoMode('off');
+      else if (k === 'k') { captureKeyframe(selectedPart, currentTime); toast(`Key @ ${quantizeTime(currentTime).toFixed(2)}s`); }
+      else if (k === ' ') { ev.preventDefault(); document.getElementById('btn-play').click(); }
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      if (isPlaying) {
+        currentTime += dt * speed;
+        if (currentTime >= duration) {
+          if (isLooping) currentTime %= duration;
+          else { currentTime = duration; isPlaying = false; document.getElementById('btn-play').textContent = '▶ Play'; }
+        }
+        applyAnimationAt(currentTime);
+      }
+      orbit.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    loadWeapon('ak105_js');
+  </script>
+</body>
+</html>
