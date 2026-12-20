@@ -1,6 +1,11 @@
-# js-studio
+Early alpha!
+
+
+# js-studio 
 
 **A lightweight, zero-build browser studio for animating your own 3D projects by hand — easily.**
+
+try it at https://trigs-interactive.github.io/js-studio/reload_studio/ 
 
 `js-studio` is a pure **Three.js + ES Modules** animation workbench designed for creators, indie developers, and hobbyists who want to open a 3D model in the browser, grab its parts with their mouse or precision axis sliders, block out **hand-crafted stop-motion or smooth animations** (weapon reloads, mechanical assemblies, props, gadgets), record them live, and export reusable animation data — **without needing a heavy DCC suite open or a complex build pipeline.**
 
