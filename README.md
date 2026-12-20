@@ -1,5 +1,7 @@
 Early alpha!
-You Don't know how to prompt an AI for a complex animation? Block it in 30 seconds by hand, export JSON + .webm, and hand it to your AI as a reference!
+
+
+#You Don't know how to prompt an AI for a complex animation? Block it in 30 seconds by hand, export JSON + .webm, and hand it to your AI as a reference!
 
 # js-studio 
 
