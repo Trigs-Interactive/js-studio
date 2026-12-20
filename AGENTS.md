@@ -27,7 +27,8 @@
 ## File Map
 
 - `index.html` — root redirect to `./reload_studio/`.
-- `reload_studio/index.html` — main studio UI, 4/6-axis controls, timeline, stop-motion engine, onion skinning, `TransformControls`, `MediaRecorder`, JSON v2 export/import.
+- `reload_studio/index.html` — main studio UI, `EN/RO` switcher, `3D Studio | Workflow (Nodes)` tabs, 4/6-axis controls, timeline, stop-motion engine, onion skinning, `TransformControls`, `MediaRecorder`, JSON v2 export/import.
+- `reload_studio/workflow.js` — node-based animation workflow (`Part`, `Move`, `Rotate`, `Transform`, `Wait`, `Reset`, `Output`) compiling chains into studio keyframes.
 - `reload_studio/importers.js` — `importWeaponFiles`, `computeUnitScale`, `detectPartRole`, `extractInteractiveParts`, `sampleKeyframeTrack`.
 - `reload_studio/weapons_catalog.js` — standalone demo model registry (must never reference missing external files).
 - `ak47_threejs/` — procedural AK-47 / AKM with `1024×1024` Sobel normal-mapped PBR textures and internals.

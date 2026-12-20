@@ -367,7 +367,7 @@
 
     #status-toast {
       position: fixed;
-      top: 12px;
+      top: 58px;
       left: 50%;
       transform: translateX(-50%);
       background: rgba(16, 20, 27, 0.94);
@@ -408,6 +408,207 @@
       color: #ffd8af;
     }
 
+    /* Top workspace tab bar (3D Studio | Workflow Nodes) */
+    #top-tabs {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      border-radius: 999px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+      z-index: 40;
+    }
+    #top-tabs button {
+      border: 0;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      background: transparent;
+      color: var(--muted);
+    }
+    #top-tabs button.active {
+      background: linear-gradient(135deg, #c9732e, #e59648);
+      color: #16100a;
+    }
+
+    /* Node Workflow Workspace */
+    #workflow-panel {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 14, 20, 0.94);
+      z-index: 25;
+    }
+    .wf-root {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding-top: 56px;
+    }
+    .wf-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px 14px;
+      background: rgba(16, 20, 27, 0.96);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      z-index: 2;
+    }
+    .wf-group { display: flex; flex-wrap: wrap; gap: 5px; }
+    .wf-primary {
+      background: linear-gradient(135deg, #27a85e, #38c976) !important;
+      border-color: #6ee7a0 !important;
+      color: #07190f !important;
+      font-weight: 700 !important;
+    }
+    .wf-canvas {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+      background-color: #0c1016;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.11) 1px, transparent 1px);
+      background-size: 24px 24px;
+      cursor: grab;
+    }
+    .wf-canvas:active { cursor: grabbing; }
+    .wf-stage {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+      width: 1px;
+      height: 1px;
+    }
+    .wf-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4000px;
+      height: 2400px;
+      overflow: visible;
+      pointer-events: none;
+    }
+    .wf-wire {
+      fill: none;
+      stroke-width: 3px;
+      stroke-linecap: round;
+      opacity: 0.9;
+      pointer-events: stroke;
+      cursor: pointer;
+    }
+    .wf-wire:hover { stroke-width: 5px; opacity: 1; }
+    .wf-wire-temp { fill: none; stroke-width: 2.5px; opacity: 0.85; }
+    .wf-node {
+      position: absolute;
+      width: 186px;
+      background: rgba(20, 25, 34, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-top: 3px solid var(--node-color, #e59648);
+      border-radius: 10px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+      cursor: default;
+    }
+    .wf-node.selected {
+      border-color: var(--node-color, #e59648);
+      box-shadow: 0 0 0 1px var(--node-color, #e59648), 0 14px 32px rgba(0, 0, 0, 0.6);
+    }
+    .wf-node-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 9px;
+      background: rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 11px;
+      font-weight: 700;
+      color: #f2f5fa;
+      cursor: move;
+      border-radius: 8px 8px 0 0;
+    }
+    .wf-node-del {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1;
+      padding: 0 3px;
+      cursor: pointer;
+    }
+    .wf-node-del:hover { color: #ff6b7b; background: transparent; }
+    .wf-node-body {
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .wf-field {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 10.2px;
+      color: var(--muted);
+    }
+    .wf-field input, .wf-field select {
+      width: 92px;
+      padding: 3px 5px;
+      font-size: 10.5px;
+      background: #10141c;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      outline: none;
+    }
+    .wf-field input:focus, .wf-field select:focus { border-color: var(--node-color, #e59648); }
+    .wf-out-info {
+      font-size: 10.5px;
+      color: #7eeea9;
+      font-family: "Consolas", monospace;
+      text-align: center;
+      padding: 8px 0;
+    }
+    .wf-socket {
+      position: absolute;
+      top: 15px;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--node-color, #e59648);
+      border: 2px solid #0c1016;
+      cursor: crosshair;
+      z-index: 3;
+      transition: transform 0.12s;
+    }
+    .wf-socket:hover { transform: scale(1.32); }
+    .wf-in { left: -7px; }
+    .wf-out { right: -7px; }
+    .wf-hint {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 10.5px;
+      color: var(--muted);
+      background: rgba(16, 20, 27, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 14px;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
     input[type="file"] { display: none; }
   </style>
 
@@ -422,6 +623,11 @@
 </head>
 <body>
   <div id="canvas-wrap"></div>
+  <div id="top-tabs" role="tablist">
+    <button data-tab="studio" class="active" data-i18n="tabStudio">3D Studio</button>
+    <button data-tab="workflow" data-i18n="tabWorkflow">Workflow (Nodes)</button>
+  </div>
+  <div id="workflow-panel"></div>
   <div id="drop-overlay">
     <span data-i18n="dropTitle">Drop 3D model here</span>
     <small data-i18n="dropSub">.glb / .gltf • .obj (+ .mtl) • .fbx (for .blend run scripts/blend_to_glb_studio.py)</small>
@@ -610,10 +816,13 @@
     } from './importers.js';
     import { buildAK47 } from '../ak47_threejs/ak47.js';
     import { buildAK105Magpul } from '../weapons_threejs/ak105_magpul.js';
+    import { createWorkflowEditor } from './workflow.js';
 
     const I18N = {
       en: {
         title: 'Weapon Reload Studio — 4/6-Axis, Stop-Motion & Blender Import',
+        tabStudio: '3D Studio',
+        tabWorkflow: 'Workflow (Nodes)',
         dropTitle: 'Drop 3D model here',
         dropSub: '.glb / .gltf • .obj (+ .mtl) • .fbx (for .blend run scripts/blend_to_glb_studio.py)',
         loading: 'Loading weapon...',
@@ -681,6 +890,8 @@
       },
       ro: {
         title: 'Weapon Reload Studio — 4/6 Axe, Stop-Motion & Import Blender',
+        tabStudio: 'Studio 3D',
+        tabWorkflow: 'Workflow (Nodes)',
         dropTitle: 'Trage aici modelul 3D',
         dropSub: '.glb / .gltf • .obj (+ .mtl) • .fbx (pentru .blend rulează scripts/blend_to_glb_studio.py)',
         loading: 'Se încarcă arma...',
@@ -779,6 +990,7 @@
       }
       if (parts.length) renderPartsList();
       if (lastMetaArgs) document.getElementById('weapon-meta').textContent = lastMetaArgs();
+      if (workflowEditor) workflowEditor.refresh();
     }
 
     let lastMetaArgs = null;
@@ -1165,6 +1377,7 @@
       const magPart = parts.find((p) => p.role === 'Magazine');
       selectPart(magPart || parts[0]);
       applyAnimationAt(0);
+      if (workflowEditor) workflowEditor.refresh();
       toast(tr('toastLoaded')(label));
     }
 
@@ -1650,6 +1863,7 @@
 
     // Hotkeys
     window.addEventListener('keydown', (ev) => {
+      if (activeTab !== 'studio') return;
       if (ev.target.tagName === 'SELECT' || ev.target.tagName === 'INPUT') return;
       const k = ev.key.toLowerCase();
       if (k === 'w') setGizmoMode('translate');
@@ -1681,6 +1895,47 @@
       renderer.render(scene, camera);
     }
     animate();
+
+    // ---- Workspace Tabs (3D Studio | Workflow Nodes) ----
+    let activeTab = 'studio';
+    const workflowPanel = document.getElementById('workflow-panel');
+    function setTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('#top-tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+      workflowPanel.style.display = tab === 'workflow' ? 'block' : 'none';
+      if (tab === 'workflow' && workflowEditor) workflowEditor.refresh();
+    }
+    document.querySelectorAll('#top-tabs button').forEach((btn) => {
+      btn.addEventListener('click', () => setTab(btn.dataset.tab));
+    });
+
+    const workflowEditor = createWorkflowEditor({
+      container: workflowPanel,
+      getParts: () => parts,
+      getLang: () => lang,
+      onCompile: (compiledTracks, compiledDur, switchAndPlay) => {
+        tracks = compiledTracks;
+        duration = compiledDur;
+        const durSel = document.getElementById('dur-select');
+        if (!Array.from(durSel.options).some((o) => Number(o.value) === Math.round(compiledDur))) {
+          const opt = document.createElement('option');
+          opt.value = String(compiledDur);
+          opt.textContent = `${compiledDur}s`;
+          durSel.appendChild(opt);
+        }
+        durSel.value = String(compiledDur);
+        currentTime = 0;
+        renderPartsList();
+        renderTimeline();
+        applyAnimationAt(0);
+        if (switchAndPlay) {
+          setTab('studio');
+          isPlaying = true;
+          document.getElementById('btn-play').textContent = tr('pause');
+        }
+      },
+      onToast: (msg) => toast(msg, 3000),
+    });
 
     applyLanguage(lang);
     loadWeapon('ak105_js');

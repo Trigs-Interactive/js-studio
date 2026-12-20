@@ -25,7 +25,8 @@ A fast, open-source, self-contained **hand-animation studio in the browser**:
 
 | Feature | Status | Notes |
 |---|---|---|
-| **Reload Studio UI (`reload_studio/`)** | Working | Pure HTML/CSS/ES modules, zero bundler |
+| **Reload Studio UI (`reload_studio/`)** | Working | Pure HTML/CSS/ES modules, zero bundler, `EN / RO` switcher top-right |
+| **Workflow (Nodes) Tab (`reload_studio/workflow.js`)** | Working | Visual node graph (`Part → Move / Rotate / 6DoF / Wait / Reset → Output`) compiled to real keyframes (`Ctrl+Enter`) |
 | **4-Axis / 6-Axis (6DoF) Selector** | Working | `4-Axis`: `X, Y, Z` + 1 active rotation axis; `6-Axis`: simultaneous `Pitch/Yaw/Roll` |
 | **Quaternion `slerp` Interpolation** | Working | Used for `Linear` and `Ease` modes (avoids gimbal lock) |
 | **True Stop-Motion (`Stepped`)** | Working | Default discrete hold; **per-keyframe** override (`Stepped` / `Linear` / `Ease`) |
@@ -91,7 +92,8 @@ Then open:
 js-studio/
 ├── index.html                        # Redirect to ./reload_studio/ (GitHub Pages root)
 ├── reload_studio/
-│   ├── index.html                    # Main 4/6-axis stop-motion animation studio & recorder
+│   ├── index.html                    # Main 4/6-axis stop-motion animation studio, EN/RO switcher & recorder
+│   ├── workflow.js                   # Node-based animation workflow tab (Part/Move/Rotate/6DoF/Wait/Reset → Output)
 │   ├── importers.js                  # GLB/GLTF, OBJ/MTL, FBX loader + unit norm + role mapper + quat slerp
 │   └── weapons_catalog.js            # Standalone catalog of built-in procedural demo models
 ├── ak47_threejs/
